@@ -1,33 +1,41 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.png">
-    <img src="assets/readme/banner-light.png" alt="Shuffle Keyboard: big keys for your fingers, and a trackpad for the moments that need precision" width="100%">
-  </picture>
+  <img src="assets/readme/hero-dec.jpg" alt="The Shuffle Keyboard under a search field" width="100%">
 </p>
 
-Shuffle Keyboard is a touch keyboard and precision pointer for KDE Plasma 6 on
-Wayland: four large rows centred on a card at the bottom of the screen, flick
-keys for the digits and punctuation, a caret trackpad on the space bar, and a
-latch that turns the whole keyboard into a pointer trackpad. It runs on any
-Plasma 6 desktop. The Shuffle desktop bundles it and adds a dock that steps
-aside for it.
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/name-dark.png"><img src="assets/readme/name-light.png" alt="Shuffle Keyboard" width="526"></picture></h1>
 
-<p align="center">
-<b>Shuffle Keyboard is the on-screen keyboard in <a href="https://shuffleplasma.com">Shuffle for Plasma</a></b>, a touch-first desktop for KDE Plasma that comes with every free part already set up to work together.
+A touch keyboard and precision pointer for KDE Plasma 6 on Wayland. It runs on
+any Plasma 6 desktop.
+
+<p>
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-install-dark.png"><img src="assets/readme/pill-install-light.png" alt="Install" width="88"></picture></a>
+  <a href="#controls"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
+  <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-docs-dark.png"><img src="assets/readme/pill-docs-light.png" alt="Docs" width="80"></picture></a>
+  <a href="https://shuffleplasma.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-shuffle-dark.png"><img src="assets/readme/pill-shuffle-light.png" alt="Shuffle for Plasma" width="189"></picture></a>
 </p>
 
+For KDE Plasma 6.7 or newer on Wayland, tested on Plasma 6.8.3. Free and open source.
 
+## What you get
 
-https://github.com/user-attachments/assets/3f88c114-e4bd-4b3a-9a83-722ffbda922b
-
-
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Big keys</b><br>Four large rows centred on a card at the bottom of the screen.</td>
+    <td width="50%" valign="top"><b>Flick keys</b><br>Flick a key for its digit or punctuation mark.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Caret trackpad</b><br>Slide along the space bar to move the text cursor.</td>
+    <td width="50%" valign="top"><b>Pointer trackpad</b><br>A latch turns the whole keyboard into a trackpad for the pointer.</td>
+  </tr>
+</table>
 
 ## Controls
 
-| Task | Touch | Keyboard |
-| --- | --- | --- |
-| Shuffle Keyboard | Tap a text field | — |
-| Precision surface | Tap the trackpad mark at the space bar's right end | — |
+<table>
+  <tr><th>Task</th><th>Touch</th><th>Keyboard</th></tr>
+  <tr><td><b>Shuffle Keyboard</b></td><td>Tap a text field</td><td>—</td></tr>
+  <tr><td><b>Precision surface</b></td><td>Tap the trackpad mark at the space bar's right end</td><td>—</td></tr>
+</table>
 
 The Keyboard entry in the system tray (or, on Shuffle, in Control Center)
 brings the keys up at any time. Tap Hide, at the bottom right, to put them away.
@@ -46,6 +54,19 @@ engine of its own. It carries KDE's licence. The project's own names and marks
 are covered separately, in [`TRADEMARKS.md`](TRADEMARKS.md).
 
 ## Install
+
+**Quick start** for Arch Linux or CachyOS with Plasma 6 on Wayland, in Konsole:
+
+```bash
+sudo pacman -Syu
+git clone https://github.com/Good-Input-Co/shuffle-keyboard.git
+cd shuffle-keyboard && ./install-keyboard.sh
+```
+
+Then choose Shuffle Keyboard in System Settings → Keyboard → Virtual Keyboard, and sign out and back in. Every step, explained, is below.
+
+<details>
+<summary>Step by step</summary>
 
 These steps are for Arch Linux or CachyOS running KDE Plasma 6.7 or newer in a
 Wayland session, the default on both. The Keyboard is built on your computer
@@ -151,6 +172,8 @@ started.
 
 To delete the download too, run `rm -rf ~/shuffle-keyboard`.
 
+</details>
+
 ## For developers
 
 On an Arch-family Plasma 6 development system, with Qt 6.10, KDE Frameworks
@@ -189,3 +212,19 @@ settings in `shufflekeyboardrc`, which it fills from `plasmakeyboardrc` the
 first time it runs. The one name it shares is the `plasma-keyboard` program the
 sign-in screen starts, which Shuffle's packaging and its sign-in installer
 point at this build.
+
+## Part of Shuffle
+
+Shuffle Keyboard works on its own. The Shuffle desktop bundles it and adds a dock that steps aside for it.
+[Shuffle for Plasma](https://shuffleplasma.com) is a touch-first desktop with
+the parts already set up to work together.
+
+<p align="center">
+<a href="https://github.com/Good-Input-Co/kadunce"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-kadunce-dark.png"><img src="assets/readme/dock-kadunce-light.png" alt="Kadunce" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/tettegouche"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-tettegouche-dark.png"><img src="assets/readme/dock-tettegouche-light.png" alt="Tettegouche" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/temperance"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-temperance-dark.png"><img src="assets/readme/dock-temperance-light.png" alt="Temperance" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/gooseberry"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-gooseberry-dark.png"><img src="assets/readme/dock-gooseberry-light.png" alt="Gooseberry" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/split-rock"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-split-rock-dark.png"><img src="assets/readme/dock-split-rock-light.png" alt="Split Rock" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/shuffle-keyboard"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-shuffle-keyboard-dark.png"><img src="assets/readme/dock-shuffle-keyboard-light.png" alt="Shuffle Keyboard" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/output-browser"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-output-dark.png"><img src="assets/readme/dock-output-light.png" alt="Output Browser" width="112"></picture></a>
+</p>
+
+## Help and bugs
+
+Report a bug in this repository's [Issues](../../issues).
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/good-input-white.png"><img src="assets/readme/good-input-ink.png" alt="Good Input" width="140"></picture><br><i>Good software starts with good input.</i></p>

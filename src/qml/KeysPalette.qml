@@ -15,8 +15,8 @@ QtObject {
     property bool light: false
     // The Plasma style's window ground and text, and the ground of a view
     // inside it, which the accents' pop-up stands on.
-    property color themeGround: "#E0E0E0"
-    property color themeInk: "#102729"
+    property color themeGround: "#EEEEF4"
+    property color themeInk: "#141414"
     property color themeRaised: "#FFFFFF"
 
     // The card the keys sit on, and what is drawn on a lit key.

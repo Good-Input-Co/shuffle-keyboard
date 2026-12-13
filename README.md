@@ -90,7 +90,7 @@ Use `git` rather than GitHub's Download ZIP, so a later update is one command:
 
 ```bash
 cd ~
-git clone https://github.com/carlsonjm/shuffle-keyboard.git
+git clone https://github.com/Good-Input-Co/shuffle-keyboard.git
 cd shuffle-keyboard
 ```
 

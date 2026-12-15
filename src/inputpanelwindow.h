@@ -11,6 +11,7 @@
 
 #include <QObject>
 #include <QQuickWindow>
+#include <QTimer>
 #include <qqmlintegration.h>
 
 class InputPanelWindow : public QQuickWindow
@@ -19,6 +20,7 @@ class InputPanelWindow : public QQuickWindow
     QML_ELEMENT
 
     Q_PROPERTY(QRect interactiveRegion READ interactiveRegion WRITE setInteractiveRegion NOTIFY interactiveRegionChanged)
+    Q_PROPERTY(int standingWidth READ standingWidth NOTIFY standingWidthChanged)
 
 public:
     explicit InputPanelWindow(QWindow *parent = nullptr);
@@ -28,6 +30,16 @@ public:
     // This is required for some visual items (ex. popovers) to show outside of the input panel.
     QRect interactiveRegion() const;
     void setInteractiveRegion(QRect interactiveRegion);
+
+    /// How wide the window is: as wide as the display it stands on, and never
+    /// wider. The compositor chooses that display and may change it while the
+    /// keys are up. Qt names the display a window entered first, so a window
+    /// moved from a wide display to a narrower one still reaches onto the wide
+    /// one, and goes on being told it stands there. Whenever the displays it
+    /// lies on change, the window therefore takes the narrowest display's
+    /// width, which fits wherever it has been put, and takes the width of the
+    /// display Qt then names once that has settled.
+    int standingWidth() const;
 
     Q_INVOKABLE void showSettings();
 
@@ -49,8 +61,19 @@ public:
 
 Q_SIGNALS:
     void interactiveRegionChanged();
+    void standingWidthChanged();
+
+protected:
+    bool event(QEvent *event) override;
 
 private:
+    void displaysChanged();
+    void followSurface();
+    void setStandingWidth(int width);
+
+    int m_standingWidth = 0;
+    QTimer m_standingSettle;
+    QMetaObject::Connection m_standingScreen;
     QRect m_interactiveRegion;
     bool m_refreshPending = false;
 };

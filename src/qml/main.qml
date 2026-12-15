@@ -19,8 +19,9 @@ InputPanelWindow {
     // the top row, and no taller: a window the size of the screen, even a
     // transparent one, is composited whole on every frame the keys are up.
     // The card slides inside it, and the compositor places the panel by its
-    // input region either way.
-    width: Screen.width
+    // input region either way. As wide as the display it stands on
+    // (InputPanelWindow::standingWidth).
+    width: root.standingWidth
     height: root.panelHeight + Math.ceil(root.rowHeight)
     color: "transparent"
 
@@ -47,8 +48,10 @@ InputPanelWindow {
     // that would leave keys under 16 mm (KeySizing.qml).
     readonly property KeySizing sizing: KeySizing {
         screenWidth: root.width
-        screenHeight: Screen.height
-        pixelDensity: Screen.pixelDensity
+        // The window's display, by name: a bare Screen here would be this
+        // object's own, which is no window's and so always the first display.
+        screenHeight: root.Screen.height
+        pixelDensity: root.Screen.pixelDensity
         totalUnits: keyField.totalUnits
     }
     readonly property real keyGap: sizing.keyGap

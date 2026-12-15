@@ -134,6 +134,13 @@ The four rows set the key height, and a character key is as wide as it is tall.
 Where twelve and a half square units would not fit inside the card's gutters,
 every key narrows together until they do, and the pitch stays one on every row.
 
+With more than one display, the card and its keys are sized for the display the
+keys stand on, which the compositor chooses. The card is as wide as that display
+and never wider, so it never reaches onto the display beside it: when the
+displays it lies on change, it takes the narrowest display's width first, and
+the width of the one it stands on once that is known
+(`InputPanelWindow::standingWidth`).
+
 ## Editing
 
 Editing is on the keys, not beside them:

@@ -11,12 +11,14 @@
 #include "plasmakeyboardsettings.h"
 
 #include <QtWaylandClient/private/qwaylanddisplay_p.h>
+#include <QtWaylandClient/private/qwaylandsurface_p.h>
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
 
 #include <KSandbox>
 #include <QDesktopServices>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QScreen>
 #include <QTimer>
 #include <qnamespace.h>
 
@@ -24,6 +26,86 @@ InputPanelWindow::InputPanelWindow(QWindow *parent)
     : QQuickWindow{parent}
 {
     setFlag(Qt::FramelessWindowHint);
+
+    // Long enough for the compositor to have placed the narrowed window again
+    // and said which displays it no longer lies on.
+    m_standingSettle.setSingleShot(true);
+    m_standingSettle.setInterval(150);
+    connect(&m_standingSettle, &QTimer::timeout, this, [this] {
+        if (const QScreen *standing = screen()) {
+            setStandingWidth(standing->size().width());
+        }
+    });
+    const auto follow = [this] {
+        disconnect(m_standingScreen);
+        if (const QScreen *standing = screen()) {
+            m_standingScreen = connect(standing, &QScreen::geometryChanged, this, &InputPanelWindow::displaysChanged);
+        }
+        displaysChanged();
+    };
+    connect(this, &QWindow::screenChanged, this, follow);
+    connect(qGuiApp, &QGuiApplication::screenAdded, this, &InputPanelWindow::displaysChanged);
+    connect(qGuiApp, &QGuiApplication::screenRemoved, this, &InputPanelWindow::displaysChanged);
+    follow();
+    if (const QScreen *standing = screen()) {
+        m_standingWidth = standing->size().width();
+    }
+}
+
+int InputPanelWindow::standingWidth() const
+{
+    return m_standingWidth;
+}
+
+void InputPanelWindow::setStandingWidth(int width)
+{
+    if (width <= 0 || width == m_standingWidth) {
+        return;
+    }
+    m_standingWidth = width;
+    Q_EMIT standingWidthChanged();
+}
+
+void InputPanelWindow::displaysChanged()
+{
+    int narrowest = 0;
+    const auto screens = QGuiApplication::screens();
+    for (const QScreen *one : screens) {
+        const int width = one->size().width();
+        if (width > 0 && (narrowest == 0 || width < narrowest)) {
+            narrowest = width;
+        }
+    }
+    setStandingWidth(narrowest);
+    m_standingSettle.start();
+}
+
+void InputPanelWindow::followSurface()
+{
+    // Qt says when the window's display changes, but not when the window
+    // comes to lie on a second one, which is the case that matters here: its
+    // surface says that. QWaylandSurface is Qt's private API, so a Qt that no
+    // longer has it leaves the keys following the window's display alone.
+    auto *wayland = dynamic_cast<QtWaylandClient::QWaylandWindow *>(handle());
+    if (!wayland) {
+        return;
+    }
+    if (auto *surface = wayland->waylandSurface()) {
+        connect(surface, &QtWaylandClient::QWaylandSurface::screensChanged, this, &InputPanelWindow::displaysChanged, Qt::UniqueConnection);
+    }
+}
+
+bool InputPanelWindow::event(QEvent *event)
+{
+    const bool handled = QQuickWindow::event(event);
+    // The surface is made anew each time the window is shown.
+    if (event->type() == QEvent::PlatformSurface || event->type() == QEvent::Expose) {
+        if (auto *wayland = dynamic_cast<QtWaylandClient::QWaylandWindow *>(handle())) {
+            connect(wayland, &QtWaylandClient::QWaylandWindow::wlSurfaceCreated, this, &InputPanelWindow::followSurface, Qt::UniqueConnection);
+        }
+        followSurface();
+    }
+    return handled;
 }
 
 QRect InputPanelWindow::interactiveRegion() const

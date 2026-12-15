@@ -88,6 +88,7 @@ InputPanelWindow {
     readonly property bool seated: root.seatWaitOver
         || !BottomSurfaceCoordinator.surfacePresent
         || !BottomSurfaceCoordinator.regionReserving
+        || BottomSurfaceCoordinator.besideDock
 
     // Plasma's animation speed, as a multiple of its default. Timed travel
     // is written at the default and scaled by this, so the keys keep pace
@@ -469,6 +470,13 @@ InputPanelWindow {
         // Keys on their way out still hold the room, so the dock returns once
         // they have gone rather than under them.
         value: Qt.inputMethod.visible || root.leaving || root.precisionActive
+        restoreMode: Binding.RestoreNone
+    }
+    Binding {
+        target: BottomSurfaceCoordinator
+        property: "keysDisplay"
+        // The dock steps aside only for keys on its own display.
+        value: root.Screen.name
         restoreMode: Binding.RestoreNone
     }
     Binding {

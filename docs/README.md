@@ -3,7 +3,7 @@
 | Document | Authority |
 | --- | --- |
 | [`../README.md`](../README.md) | What this is, building and installing |
-| [`../TRADEMARKS.md`](../TRADEMARKS.md) | The project's names and marks, which the code licences do not cover |
+| [`TRADEMARKS.md`](TRADEMARKS.md) | The project's names and marks, which the code licences do not cover |
 | [`../AGENTS.md`](../AGENTS.md) | Startup, working contract and holds |
 | [`KEYBOARD-CONTRACT.md`](KEYBOARD-CONTRACT.md) | What the Keyboard is: card, layout, height, editing, precision surface, showing and hiding |
 | [`INPUT.md`](INPUT.md) | Every input the Keyboard handles, and what it does |
@@ -14,7 +14,7 @@ Checking it:
 
 | Script | What it does |
 | --- | --- |
-| `../verify.sh` | Formatting, licence headers, build and tests. Run before treating a change as complete. |
+| `../tests/verify.sh` | Formatting, licence headers, build and tests. Run before treating a change as complete. |
 | `../install-keyboard.sh` | Builds the Keyboard, replaces the copy in your own prefix, and stops if the installed files differ from the build. Where the sign-in screen has its own copy under `/usr/local`, updates that too. It restarts nothing, because the compositor keeps the copy it started until the session ends. Lists what it installed, removes what an earlier build installed and this one does not. |
 | `../uninstall-keyboard.sh` | Removes exactly what `install-keyboard.sh` listed, and refuses while the desktop is still set to start the Shuffle Keyboard. Shuffle's `uninstall-signin-keyboard.sh` removes the sign-in screen's copy. |
 | `../tests/verify-raise.sh` | Raises the Keyboard from its tray entry in a separate compositor, with a stand-in for Kadunce and an application holding the focus. At each step it asks the compositor where the focus is, both with a text box ready and on a cold start, then puts the keys away with a second tap. |

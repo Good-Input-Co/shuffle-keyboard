@@ -19,7 +19,7 @@ longer maintained and stays only as a record.
   it, not to restyle them.
 - Every file this fork adds carries an SPDX header. The licence travels with
   what ships, so a file that cannot say what it is cannot ship.
-- The commit hook refuses unformatted C++. `./verify.sh` checks the same thing
+- The commit hook refuses unformatted C++. `tests/verify.sh` checks the same thing
   first, so a formatting refusal never arrives after the work is done.
 - The row geometry in `docs/KEYBOARD-CONTRACT.md` is settled by the evidence in
   `docs/FEASIBILITY.md`. Re-open it with evidence, not with a preference.
@@ -41,7 +41,7 @@ longer maintained and stays only as a record.
   this repository, never as a folder copied from somewhere else. A second worker
   is read-only review or a disjoint file set.
 - Reproduce a defect and measure the property controlling it before changing it.
-- Run `./verify.sh` before treating a change as complete. It formats, checks
+- Run `tests/verify.sh` before treating a change as complete. It formats, checks
   licence headers, builds and runs the tests. The mock input-method compositor
   test only builds where Qt WaylandCompositor is installed; its absence is a
   skip, not a pass.
@@ -53,7 +53,7 @@ longer maintained and stays only as a record.
   out close the product owner's work and wait for the product owner's go.
   Otherwise hand the installation over as the exact commands in
   `docs/PHYSICAL_ACCEPTANCE.md`.
-- A change whose behavior saved tests fully prove merges once `./verify.sh`
+- A change whose behavior saved tests fully prove merges once `tests/verify.sh`
   passes; the physical pass covers only what automated checks cannot establish.
 
 ## Git history

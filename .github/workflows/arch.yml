@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 
 # Lane A: build and test the Keyboard against Arch Linux's current packages,
-# the same Qt, Frameworks and Plasma the tablet installs. Runs ./verify.sh, so
+# the same Qt, Frameworks and Plasma the tablet installs. Runs tests/verify.sh, so
 # this check and a local run agree.
 name: Arch current
 
@@ -69,13 +69,13 @@ jobs:
             libxkbcommon wayland wayland-protocols plasma-wayland-protocols dbus
       - uses: actions/checkout@v5
         if: needs.changes.outputs.code == 'true'
-      - name: Run ./verify.sh
+      - name: Run tests/verify.sh
         if: needs.changes.outputs.code == 'true'
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          ./verify.sh
+          tests/verify.sh
 
   # The sealed sessions: each starts a compositor of its own with the Keyboard
   # as its input method, touches it the way a person would, and asks the

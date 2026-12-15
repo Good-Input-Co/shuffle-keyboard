@@ -51,7 +51,7 @@ Every input is in [`docs/INPUT.md`](docs/INPUT.md).
 It is a fork of KDE's Plasma Keyboard 6.7.5. It keeps Plasma Keyboard's input
 delivery, Qt Virtual Keyboard and KWin's input-method path, and adds no input
 engine of its own. It carries KDE's licence. The project's own names and marks
-are covered separately, in [`TRADEMARKS.md`](TRADEMARKS.md).
+are covered separately, in [`docs/TRADEMARKS.md`](docs/TRADEMARKS.md).
 
 ## Install
 
@@ -185,7 +185,7 @@ cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=RelWithDebIn
 cmake --build build
 ```
 
-The executable is `build/bin/shuffle-keyboard`. `./verify.sh` formats, checks
+The executable is `build/bin/shuffle-keyboard`. `tests/verify.sh` formats, checks
 licence headers, builds and runs the tests.
 
 Do not replace the active desktop keyboard while developing. Install into a

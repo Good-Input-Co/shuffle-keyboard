@@ -68,7 +68,7 @@ jobs:
       - name: Build and test
         # Only what the next Plasma can change: the build and the tests.
         # Formatting and licence headers depend on the tools, not on Plasma,
-        # and ./verify.sh checks them on every change.
+        # and tests/verify.sh checks them on every change.
         run: |
           mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
           cmake -S . -B build -G Ninja -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo

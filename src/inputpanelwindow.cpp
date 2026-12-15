@@ -90,8 +90,10 @@ void InputPanelWindow::followSurface()
     if (!wayland) {
         return;
     }
-    if (auto *surface = wayland->waylandSurface()) {
-        connect(surface, &QtWaylandClient::QWaylandSurface::screensChanged, this, &InputPanelWindow::displaysChanged, Qt::UniqueConnection);
+    // Qt does not export the surface's class, so its signal is found by name
+    // as the program runs; a Qt without it warns once and connects nothing.
+    if (QObject *surface = wayland->waylandSurface()) {
+        connect(surface, SIGNAL(screensChanged()), this, SLOT(displaysChanged()), Qt::UniqueConnection);
     }
 }
 

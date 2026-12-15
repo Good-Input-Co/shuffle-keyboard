@@ -66,8 +66,10 @@ Q_SIGNALS:
 protected:
     bool event(QEvent *event) override;
 
-private:
+private Q_SLOTS:
     void displaysChanged();
+
+private:
     void followSurface();
     void setStandingWidth(int width);
 

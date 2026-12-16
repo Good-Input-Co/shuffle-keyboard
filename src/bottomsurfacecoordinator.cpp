@@ -204,12 +204,14 @@ void BottomSurfaceCoordinator::readExtent()
         int dockWidth = 0;
         bool reserving = true;
         bool usable = false;
+        QString dockDisplay;
 
         if (!reply.isError()) {
             const QJsonObject payload = QJsonDocument::fromJson(reply.value().toUtf8()).object();
             // An unknown major version is refused rather than guessed at.
             if (payload.value(QStringLiteral("version")).toInt() == kSupportedMajor) {
                 usable = payload.value(QStringLiteral("presenting")).toBool();
+                dockDisplay = usable ? payload.value(QStringLiteral("output")).toString() : QString();
                 bandHeight = payload.value(QStringLiteral("band")).toObject().value(QStringLiteral("height")).toInt();
                 const QJsonObject dock = payload.value(QStringLiteral("dock")).toObject();
                 dockLeft = dock.value(QStringLiteral("left")).toInt();
@@ -230,6 +232,9 @@ void BottomSurfaceCoordinator::readExtent()
             Q_EMIT regionReservingChanged();
         }
 
+        m_dockDisplay = dockDisplay;
+        followBesideDock();
+
         if (m_surfacePresent == usable && m_bandHeight == bandHeight && m_dockLeft == dockLeft && m_dockWidth == dockWidth) {
             return;
         }
@@ -239,6 +244,50 @@ void BottomSurfaceCoordinator::readExtent()
         m_dockWidth = dockWidth;
         Q_EMIT extentChanged();
     });
+}
+
+QString BottomSurfaceCoordinator::keysDisplay() const
+{
+    return m_keysDisplay;
+}
+
+void BottomSurfaceCoordinator::setKeysDisplay(const QString &name)
+{
+    if (name == m_keysDisplay) {
+        return;
+    }
+    m_keysDisplay = name;
+    Q_EMIT keysDisplayChanged();
+    followBesideDock();
+}
+
+bool BottomSurfaceCoordinator::besideDock() const
+{
+    return m_besideDock;
+}
+
+void BottomSurfaceCoordinator::followBesideDock()
+{
+    // Only two displays both named, and different, are beside one another: a
+    // surface or a display that gives no name is taken as the keys' own.
+    const bool beside = !m_keysDisplay.isEmpty() && !m_dockDisplay.isEmpty() && m_keysDisplay != m_dockDisplay;
+    if (beside == m_besideDock) {
+        return;
+    }
+    m_besideDock = beside;
+    Q_EMIT besideDockChanged();
+    if (!m_keyboardVisible) {
+        return;
+    }
+    // Keys already up that the compositor moves to the display beside the
+    // dock hand its region back, and take it on moving to the dock's.
+    if (beside) {
+        if (m_surfaceAsked) {
+            releaseSurface();
+        }
+    } else {
+        yieldBottomPanels();
+    }
 }
 
 void BottomSurfaceCoordinator::askSurface()
@@ -469,6 +518,10 @@ void BottomSurfaceCoordinator::yieldBottomPanels()
     // this component does not and should not. Only once the bus says nobody
     // owns the surface's name does the Keyboard move a panel itself.
     if (m_surfaceAsked || m_panelState != PanelState::Untouched) {
+        return;
+    }
+    // Keys on the display beside the dock leave it where it is.
+    if (m_besideDock) {
         return;
     }
     askSurface();

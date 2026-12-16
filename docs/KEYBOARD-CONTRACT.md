@@ -139,6 +139,13 @@ The four rows set the key height, and a character key is as wide as it is tall.
 Where twelve and a half square units would not fit inside the card's gutters,
 every key narrows together until they do, and the pitch stays one on every row.
 
+With more than one display, the card and its keys are sized for the display the
+keys stand on, which the compositor chooses. The card is as wide as that display
+and never wider, so it never reaches onto the display beside it: when the
+displays it lies on change, it takes the narrowest display's width first, and
+the width of the one it stands on once that is known
+(`InputPanelWindow::standingWidth`).
+
 ## Editing
 
 Editing is on the keys, not beside them:
@@ -245,7 +252,9 @@ only one ever holds the tray entry and the bottom of the screen.
 
 The region follows keys on screen, not requests for them. While keys are shown,
 the Keyboard asks the Bottom Surface for the region, and the surface decides
-what giving it up means. The region goes back once the keys have gone. When the
+what giving it up means. Keys standing on a display other than the one the
+surface presents on ask nothing of it and do not wait for it: the dock stays
+where it is. The region goes back once the keys have gone. When the
 compositor hides the keys, the region waits as long as the keys do before it
 goes back (150 ms, or up to 1.65 s after the Tette Dot), so a field handing over
 to the next one never brings the dock back in between. Keys the compositor hid

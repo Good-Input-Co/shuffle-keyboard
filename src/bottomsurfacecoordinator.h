@@ -40,6 +40,11 @@ class BottomSurfaceCoordinator : public QObject
     /// once it has gone, so they rise from the screen's edge rather than from
     /// a band that is leaving.
     Q_PROPERTY(bool regionReserving READ regionReserving NOTIFY regionReservingChanged)
+    /// The display the keys stand on, by name, and whether it is another than
+    /// the one the surface presents on. Keys beside the dock are not in its
+    /// way: they ask nothing of it and do not wait for it.
+    Q_PROPERTY(QString keysDisplay READ keysDisplay WRITE setKeysDisplay NOTIFY keysDisplayChanged)
+    Q_PROPERTY(bool besideDock READ besideDock NOTIFY besideDockChanged)
 
 public:
     explicit BottomSurfaceCoordinator(QObject *parent = nullptr);
@@ -52,6 +57,9 @@ public:
     int dockWidth() const;
     bool requestedVisible() const;
     void setRequestedVisible(bool visible);
+    QString keysDisplay() const;
+    void setKeysDisplay(const QString &name);
+    bool besideDock() const;
 
     /// Whether the keys are on their way out, waiting to set off or sliding:
     /// the region is kept until they have gone.
@@ -97,6 +105,8 @@ Q_SIGNALS:
     void keysLeavingChanged();
     void errorChanged();
     void extentChanged();
+    void keysDisplayChanged();
+    void besideDockChanged();
     void reservationRefreshRequested();
     void keyboardFocusReclaimRequested();
     void regionReservingChanged();
@@ -155,6 +165,11 @@ private:
     bool m_keysLeaving = false;
     /// True while the region, due back, waits for keys still leaving.
     bool m_waitingForKeysToLeave = false;
+
+    QString m_keysDisplay;
+    QString m_dockDisplay;
+    bool m_besideDock = false;
+    void followBesideDock();
 
     /// True from asking the surface for the region until it is given back, so
     /// the hand-back is sent even for an ask that has not been answered yet.

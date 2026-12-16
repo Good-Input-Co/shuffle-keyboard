@@ -11,6 +11,8 @@ Keyboard is, `docs/INPUT.md` for every input it handles, and
 `docs/FEASIBILITY.md` for why the base was chosen. The suite's plan is kept
 privately, outside this repository; `../shuffle/docs/suite/ROADMAP-CC.md` is no
 longer maintained and stays only as a record.
+For anything a person sees, read the suite's visual language, Itasca, first:
+`../kadunce/docs/ITASCA-VISUAL-LANGUAGE.md` in the Kadunce checkout beside this one.
 
 ## Working in a fork
 

@@ -11,6 +11,8 @@ Keyboard is, `docs/INPUT.md` for every input it handles, and
 `docs/FEASIBILITY.md` for why the base was chosen. The suite's plan is kept
 privately, outside this repository; `../shuffle/docs/suite/ROADMAP-CC.md` is no
 longer maintained and stays only as a record.
+For anything a person sees, read the suite's visual language, Itasca, first:
+`../kadunce/docs/ITASCA-VISUAL-LANGUAGE.md` in the Kadunce checkout beside this one.
 
 ## Working in a fork
 
@@ -58,7 +60,8 @@ longer maintained and stays only as a record.
 
 ## Git history
 
-Commits and pull requests carry no AI-assistant credit lines or footers.
+Commits carry no AI-assistant author, committer or credit lines; the
+`Commit credit` check enforces it.
 
 Work freely on task branches and commit as needed during implementation. Before
 opening or merging a pull request, clean the branch so its history reflects

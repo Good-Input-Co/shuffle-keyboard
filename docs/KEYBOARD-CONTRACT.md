@@ -26,6 +26,11 @@ remote-control notice only while the surface is latched.
 
 ## The card
 
+This section is the Keyboard's local page in the suite's visual language,
+Itasca, whose one core sheet is Kadunce's `docs/ITASCA-VISUAL-LANGUAGE.md`:
+colour, type, space, shape, depth and motion come from there, and the card
+and its keys are picks from those layers.
+
 The keyboard is a card: a `#141414` surface with a hairline border and 10 px
 rounded top corners, which its keys and the precision surface share. It keeps
 a 10 px gutter, the same as Kadunce's cards, at the left and right only. It

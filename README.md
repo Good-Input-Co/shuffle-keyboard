@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero-screen.jpg" alt="The Shuffle Keyboard typing into the Output Browser start page on the Tablet" width="100%">
+  <img src="assets/readme/hero-screen.jpg" alt="The Shuffle Keyboard typing into the Output Browser start page on a tablet" width="100%">
 </p>
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/name-dark.png"><img src="assets/readme/name-light.png" alt="Shuffle Keyboard" width="526"></picture></h1>

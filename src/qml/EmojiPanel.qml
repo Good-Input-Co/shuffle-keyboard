@@ -60,6 +60,14 @@ Item {
                 color: "transparent"
                 border.width: 1
                 border.color: root.currentCategory === index ? root.colours.outline : "transparent"
+                function go() {
+                    root.currentCategory = tab.index;
+                    grid.positionViewAtIndex(root.firstOf(tab.index), GridView.Beginning);
+                }
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData[0]
+                Accessible.selected: root.currentCategory === index
+                Accessible.onPressAction: go()
 
                 Text {
                     id: label
@@ -72,10 +80,7 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: {
-                        root.currentCategory = tab.index;
-                        grid.positionViewAtIndex(root.firstOf(tab.index), GridView.Beginning);
-                    }
+                    onClicked: tab.go()
                 }
             }
         }
@@ -107,6 +112,9 @@ Item {
             required property var modelData
             width: grid.cellWidth
             height: grid.cellHeight
+            Accessible.role: Accessible.Button
+            Accessible.name: modelData.text
+            Accessible.onPressAction: root.picked(modelData.text)
 
             Rectangle {
                 anchors.fill: parent

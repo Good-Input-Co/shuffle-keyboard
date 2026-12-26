@@ -110,6 +110,15 @@ Item {
 
         // ---- Keys ----
 
+        function test_every_key_has_a_name_to_be_read() {
+            const kept = field.activeLayer;
+            for (const layer of ["letters", "symbols", "emoji"]) {
+                field.activeLayer = layer;
+                for (const key of field.keys) verify(field.spokenFor(key) !== "", layer + " " + key.kind);
+            }
+            field.activeLayer = kept;
+        }
+
         function test_tap_types_on_lift() {
             const c = centre(find("char", "q"));
             touchEvent(field).press(0, field, c.x, c.y).commit();

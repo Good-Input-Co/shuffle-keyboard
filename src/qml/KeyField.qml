@@ -583,6 +583,30 @@ Item {
         }
         return "";
     }
+    // What a screen reader calls a key. Those drawn as a sign, and the marks a
+    // voice would read as a pause, go by name.
+    function spokenFor(key) {
+        switch (key.kind) {
+        case "hide": return qsTr("Put the keyboard away");
+        case "delete": return qsTr("Delete");
+        case "emoji": return qsTr("Emoji");
+        case "left": return qsTr("Left");
+        case "right": return qsTr("Right");
+        case "up": return qsTr("Up");
+        case "down": return qsTr("Down");
+        case "dot": return qsTr("Meta");
+        case "num": return activeLayer === "letters" ? qsTr("Numbers and symbols") : qsTr("Letters");
+        }
+        switch (labelFor(key)) {
+        case ".": return qsTr("Period");
+        case ",": return qsTr("Comma");
+        case "-": return qsTr("Dash");
+        case "'": return qsTr("Apostrophe");
+        case ";": return qsTr("Semicolon");
+        case "`": return qsTr("Backtick");
+        }
+        return labelFor(key);
+    }
     function glyphFor(key) {
         if (key.kind === "delete") return terminal && markCount > 0 ? "" : "delete";
         if (key.kind === "emoji") return "emoji";
@@ -632,7 +656,9 @@ Item {
             quiet: field.caretMoving
 
             Accessible.role: Accessible.Button
-            Accessible.name: modelData.kind === "hide" ? qsTr("Put the keyboard away") : label
+            Accessible.name: field.spokenFor(modelData)
+            Accessible.checkable: ["shift", "ctrl", "alt"].indexOf(modelData.kind) >= 0
+            Accessible.checked: active || locked
             Accessible.onPressAction: field.activate(modelData)
 
             // The trackpad mark at the space bar's right end.

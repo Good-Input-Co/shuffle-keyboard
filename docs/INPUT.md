@@ -86,7 +86,7 @@ The Tette Dot is the key with a white dot, right of the space bar.
 | Try a desktop shortcut, such as Alt, Tab | Nothing happens on the desktop. These keys reach only the application you're typing in. |
 | Tap Shift, then Go, Tab or the space bar | Shift+Enter, Shift+Tab or Shift+Space, as the application defines them: in most chat boxes a new line without sending, and the previous field. |
 | Tap the Tette Dot | Whatever the bare Meta key opens in Plasma. |
-| Press a key with a screen reader | Does what a tap does. Keys drawn as a sign go by name, and Shift, Ctrl and Alt say whether they are on. |
+| Press a key with a screen reader | Does what a tap does. Keys that show a symbol have a name to read out, and Shift, Ctrl and Alt say whether they're on. |
 
 ### Flicks
 

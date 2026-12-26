@@ -23,7 +23,7 @@ jobs:
     outputs:
       code: ${{ steps.files.outputs.code }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
       - id: files
@@ -67,7 +67,7 @@ jobs:
             qt6-base qt6-declarative qt6-virtualkeyboard qt6-wayland \
             kcoreaddons ki18n kcmutils kconfig kcrash libplasma layer-shell-qt \
             libxkbcommon wayland wayland-protocols plasma-wayland-protocols dbus
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: needs.changes.outputs.code == 'true'
       - name: Run tests/verify.sh
         if: needs.changes.outputs.code == 'true'
@@ -115,7 +115,7 @@ jobs:
             kcoreaddons ki18n kcmutils kconfig kcrash libplasma layer-shell-qt \
             libxkbcommon wayland wayland-protocols \
             kwin plasma-wayland-protocols python-gobject dbus mesa
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Build the Keyboard
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo

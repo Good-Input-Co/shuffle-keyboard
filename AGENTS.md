@@ -18,9 +18,8 @@ Keyboard and KWin handle and deliver what you type. The main branch is
    [Itasca](https://github.com/Good-Input-Co/kadunce/blob/main/docs/ITASCA-VISUAL-LANGUAGE.md),
    in the Kadunce repository.
 
-If you have the private Shuffle checkout beside this one,
-`../shuffle/docs/suite/ROADMAP-CC.md` is an old record of the plan. It's no longer
-updated.
+If you have the private Shuffle checkout beside this one, the order of work is on
+the board linked from `../shuffle/AGENTS.md`.
 
 ## Rules for every Good Input repository
 

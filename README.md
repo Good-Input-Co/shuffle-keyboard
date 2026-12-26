@@ -271,7 +271,8 @@ happened, and your Plasma version (`plasmashell --version`).
 
 Shuffle Keyboard is a fork of Plasma Keyboard 6.7.5, by KDE's contributors, and
 keeps its licenses. Each file's header names its license, most often version 2 or 3
-of the GNU GPL. The texts are in [LICENSES](LICENSES).
+of the GNU GPL. The pictures of the keyboard on this page have that license too. The
+texts are in [LICENSES](LICENSES).
 
 The project names and marks are not covered by those licenses. See
 [docs/TRADEMARKS.md](docs/TRADEMARKS.md). KDE, Plasma and Plasma Keyboard are names

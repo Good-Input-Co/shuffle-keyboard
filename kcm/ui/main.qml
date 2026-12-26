@@ -25,23 +25,8 @@ KCM.ScrollViewKCM {
         }
     }
 
-    footer: Kirigami.FormLayout {
-        id: formLayout
-
-        // Shuffle's keys make no sound, do not vibrate and decide their own
-        // capitals (docs/INPUT.md § Keys), so upstream's sound, vibration
-        // and auto-capitalization switches are not offered: each would change
-        // nothing.
-        QQC2.CheckBox {
-            id: keyboardNavigationEnabled
-            Kirigami.FormData.label: i18n("General:")
-            text: i18n("Keyboard navigation")
-
-            checked: kcm.keyboardNavigationEnabled
-            onCheckedChanged: {
-                kcm.keyboardNavigationEnabled = checked;
-                checked = Qt.binding(() => kcm.keyboardNavigationEnabled);
-            }
-        }
-    }
+    // Shuffle's keys make no sound, do not vibrate, decide their own capitals
+    // (docs/INPUT.md § Keys) and are not walked with an attached keyboard's
+    // arrows, so upstream's four switches are not offered: each would change
+    // nothing, and the last kept the arrows from the application.
 }

@@ -30,38 +30,6 @@ KCM.SimpleKCM {
             }
         }
 
-        FormCard.FormHeader {
-            title: i18nc("@title:group", "Feedback")
-        }
-
-        FormCard.FormCard {
-            FormCard.FormSwitchDelegate {
-                id: soundsEnabled
-                text: i18n("Sound")
-                description: i18n("Whether to emit a sound on key press")
-
-                checked: kcm.soundEnabled
-                onCheckedChanged: {
-                    kcm.soundEnabled = checked;
-                    checked = Qt.binding(() => kcm.soundEnabled)
-                }
-            }
-
-            FormCard.FormDelegateSeparator {}
-
-            FormCard.FormSwitchDelegate {
-                id: vibrationEnabled
-                text: i18n("Vibration")
-                description: i18n("Whether to vibrate on key press")
-
-                checked: kcm.vibrationEnabled
-                onCheckedChanged: {
-                    kcm.vibrationEnabled = checked;
-                    checked = Qt.binding(() => kcm.vibrationEnabled)
-                }
-            }
-        }
-
         FormCard.FormCard {
             Layout.topMargin: Kirigami.Units.largeSpacing
 
@@ -76,38 +44,6 @@ KCM.SimpleKCM {
                     title: i18n("Keyboard Languages")
 
                     LocaleSelectorListView {}
-                }
-            }
-        }
-
-        FormCard.FormHeader {
-            title: i18nc("@title:group", "General")
-        }
-
-        FormCard.FormCard {
-            FormCard.FormSwitchDelegate {
-                id: keyboardNavigationEnabled
-                text: i18n("Keyboard navigation")
-                description: i18n("Whether to use the arrow keys to navigate the keyboard")
-
-                checked: kcm.keyboardNavigationEnabled
-                onCheckedChanged: {
-                    kcm.keyboardNavigationEnabled = checked;
-                    checked = Qt.binding(() => kcm.keyboardNavigationEnabled)
-                }
-            }
-
-            FormCard.FormDelegateSeparator {}
-
-            FormCard.FormSwitchDelegate {
-                id: autoCapitalizationEnabled
-                text: i18n("Auto-capitalization")
-                description: i18n("Automatically capitalize the first letter of sentences")
-
-                checked: kcm.autoCapitalizationEnabled
-                onCheckedChanged: {
-                    kcm.autoCapitalizationEnabled = checked;
-                    checked = Qt.binding(() => kcm.autoCapitalizationEnabled)
                 }
             }
         }

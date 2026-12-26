@@ -25,7 +25,6 @@ class InputListenerItem : public QQuickItem
     QML_ELEMENT
 
     Q_PROPERTY(QVirtualKeyboardInputEngine *engine READ engine WRITE setEngine)
-    Q_PROPERTY(bool keyboardNavigationActive MEMBER m_keyboardNavigationActive)
     Q_PROPERTY(int contentPurpose READ contentPurpose NOTIFY contentPurposeChanged)
 
     /**
@@ -59,11 +58,10 @@ public:
     /// One line in the keys' trace, $XDG_RUNTIME_DIR/shuffle-keyboard-trace.log,
     /// which says in order what moved, hid or showed the keys. The compositor
     /// keeps nothing the Keyboard writes, so this is where a hand test reads it.
+    /// It keeps the last megabyte or two.
     Q_INVOKABLE void trace(const QString &line) const;
 
 Q_SIGNALS:
-    void keyNavigationPressed(int key);
-    void keyNavigationReleased(int key);
     void contentPurposeChanged();
 
 private:
@@ -71,7 +69,6 @@ private:
 
     InputPlugin m_input;
     OverlayController *m_overlayController = nullptr;
-    bool m_keyboardNavigationActive = false;
     QVirtualKeyboardInputEngine *m_engine = nullptr;
     // Whether the compositor has shown the keys since the current field
     // arrived, as the Bottom Surface coordinator hears it.

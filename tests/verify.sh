@@ -20,6 +20,10 @@ mapfile -t sources < <(git -C "${project_root}" ls-files 'src/*.cpp' 'src/*.h' '
 clang-format --dry-run --Werror "${sources[@]/#/${project_root}/}"
 echo "Shuffle Keyboard formatting matches .clang-format."
 
+# KI18n shows a text given more or fewer values than it has places with a code
+# beside it, on screen.
+python3 "${project_root}/tests/word_places.py"
+
 # Every file this fork adds carries an SPDX header, because the licence travels
 # with what ships and a file without one cannot say what it is.
 missing=()

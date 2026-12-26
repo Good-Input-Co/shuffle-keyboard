@@ -66,6 +66,7 @@ ListView {
             Kirigami.SearchField {
                 id: searchField
                 placeholderText: i18n("Filter languages…")
+                placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.62)
                 Accessible.name: i18n("Filter languages")
 
                 Layout.fillWidth: true

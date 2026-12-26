@@ -39,63 +39,6 @@ KCM.SimpleKCM {
             id: changeLanguagesButton
             text: i18n("Languages")
             onClicked: localeSelectorSidebar.open()
-            KeyNavigation.down: soundOnKeypressButton
-        }
-
-        QQC2.Label {
-            id: keyPressFeedbackLabel
-            text: i18n("Key press feedback")
-            font.pixelSize: 22
-            font.weight: Font.Normal
-            Layout.topMargin: Kirigami.Units.smallSpacing
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
-        }
-
-        Bigscreen.SwitchDelegate {
-            id: soundOnKeypressButton
-            text: "Sound"
-            KeyNavigation.up: changeLanguagesButton
-            KeyNavigation.down: vibrationOnKeypressButton
-
-            checked: kcm.soundEnabled
-            onCheckedChanged: {
-                kcm.soundEnabled = checked;
-                checked = Qt.binding(() => kcm.soundEnabled);
-            }
-        }
-
-        Bigscreen.SwitchDelegate {
-            id: vibrationOnKeypressButton
-            text: "Vibration"
-            KeyNavigation.up: soundOnKeypressButton
-            KeyNavigation.down: autoCapitalizationButton
-
-            checked: kcm.vibrationEnabled
-            onCheckedChanged: {
-                kcm.vibrationEnabled = checked;
-                checked = Qt.binding(() => kcm.vibrationEnabled);
-            }
-        }
-
-        QQC2.Label {
-            id: generalLabel
-            text: i18n("General")
-            font.pixelSize: 22
-            font.weight: Font.Normal
-            Layout.topMargin: Kirigami.Units.smallSpacing
-            Layout.bottomMargin: Kirigami.Units.smallSpacing
-        }
-
-        Bigscreen.SwitchDelegate {
-            id: autoCapitalizationButton
-            text: i18n("Auto-capitalization")
-            KeyNavigation.up: vibrationOnKeypressButton
-
-            checked: kcm.autoCapitalizationEnabled
-            onCheckedChanged: {
-                kcm.autoCapitalizationEnabled = checked;
-                checked = Qt.binding(() => kcm.autoCapitalizationEnabled);
-            }
         }
 
         LocaleSelectorSidebar {

@@ -42,26 +42,21 @@ Q_GLOBAL_STATIC_WITH_ARGS(const std::set<int>,
                           {
                               Qt::Key_Context1 // Triggered by "special keys" button
                           });
-// Keys to always capture for keyboard navigation
-QList<Qt::Key> initCapture()
-{
-    return {
-        Qt::Key_Left,
-        Qt::Key_Right,
-        Qt::Key_Up,
-        Qt::Key_Down,
-    };
-}
-Q_GLOBAL_STATIC_WITH_ARGS(const QList<Qt::Key>, KEYBOARD_NAVIGATION_CAPTURE_KEYS, (initCapture()));
-
-// Keys to capture when keyboard navigation is active
-Q_GLOBAL_STATIC_WITH_ARGS(const QList<Qt::Key>, KEYBOARD_NAVIGATION_ACTIVE_CAPTURE_KEYS, (initCapture() + QList<Qt::Key>{Qt::Key_Return}));
-
 namespace
 {
 void writeTrace(const QString &line)
 {
     static QFile file(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/shuffle-keyboard-trace.log"));
+    // It stays small however long the session lasts: past a megabyte it starts
+    // over, and the one before it is kept beside it.
+    constexpr qint64 most = 1024 * 1024;
+    if (file.isOpen() && file.size() > most) {
+        const QString before = file.fileName() + QStringLiteral(".1");
+        file.close();
+        QFile::remove(before);
+        QFile::copy(file.fileName(), before);
+        file.resize(0);
+    }
     if (!file.isOpen() && !file.open(QIODevice::Append | QIODevice::Text)) {
         return;
     }
@@ -190,24 +185,6 @@ InputListenerItem::InputListenerItem()
             keyEvent->accept();
             return;
         }
-        // The window can have isVisible() = true, but not be shown by the compositor if the input panel is suppressed
-        if (!window()->isExposed()) {
-            return;
-        }
-
-        if (PlasmaKeyboardSettings::self()->keyboardNavigationEnabled()) {
-            // Keys to capture for keyboard navigation
-            const auto keys = m_keyboardNavigationActive ? *KEYBOARD_NAVIGATION_ACTIVE_CAPTURE_KEYS : *KEYBOARD_NAVIGATION_CAPTURE_KEYS;
-
-            // Forward and accept keyboard navigation events
-            for (const auto key : keys) {
-                if (keyEvent->key() == key) {
-                    keyEvent->accept();
-                    Q_EMIT keyNavigationPressed(key);
-                    break;
-                }
-            }
-        }
     });
     connect(&m_input, &InputPlugin::keyReleased, this, [this](QKeyEvent *keyEvent) {
         // qCDebug(PlasmaKeyboard) << "keyReleased. keycode:" << keyEvent->key() << "text:" << keyEvent->text();
@@ -216,24 +193,6 @@ InputListenerItem::InputListenerItem()
         if (m_overlayController && m_overlayController->processKeyRelease(keyEvent)) {
             keyEvent->accept();
             return;
-        }
-        // The window can have isVisible() = true, but not be shown by the compositor if the input panel is suppressed
-        if (!window()->isExposed()) {
-            return;
-        }
-
-        if (PlasmaKeyboardSettings::self()->keyboardNavigationEnabled()) {
-            // Keys to capture for keyboard navigation
-            const auto keys = m_keyboardNavigationActive ? *KEYBOARD_NAVIGATION_ACTIVE_CAPTURE_KEYS : *KEYBOARD_NAVIGATION_CAPTURE_KEYS;
-
-            // Forward and accept keyboard navigation events
-            for (const auto key : keys) {
-                if (keyEvent->key() == key) {
-                    keyEvent->accept();
-                    Q_EMIT keyNavigationReleased(key);
-                    break;
-                }
-            }
         }
     });
 

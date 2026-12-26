@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 #include <QtWaylandCompositor/QWaylandCompositor>
 #include <QtWaylandCompositor/QWaylandCompositorExtension>
@@ -421,6 +422,36 @@ public:
         qInfo() << "input_method_v1 deactivated";
     }
 
+    // Leaves the field as sendDeactivate does, with more on its way to the
+    // context and its keyboard than the Keyboard can have heard of.
+    void leaveWithEventsUnderWay()
+    {
+        std::unique_ptr<InputMethodContext> leaving = std::move(m_context);
+        if (!leaving) {
+            return;
+        }
+        for (auto *resource : resourceMap()) {
+            if (auto *contextResource = leaving->resourceMap().value(resource->client())) {
+                send_deactivate(resource->handle, contextResource->handle);
+                leaving->send_surrounding_text(contextResource->handle, QStringLiteral("late"), 0, 0);
+                leaving->send_commit_state(contextResource->handle, 1);
+            }
+        }
+        if (auto *keyboard = leaving->keyboard()) {
+            keyboard->sendKey(KEY_1, WL_KEYBOARD_KEY_STATE_PRESSED);
+            keyboard->sendKey(KEY_1, WL_KEYBOARD_KEY_STATE_RELEASED);
+        }
+        m_left.push_back(std::move(leaving));
+    }
+
+    // The contexts left that the Keyboard has not yet let go of.
+    int contextsLeft() const
+    {
+        return std::count_if(m_left.cbegin(), m_left.cend(), [](const auto &context) {
+            return !context->resourceMap().isEmpty();
+        });
+    }
+
     InputMethodContext *context() const
     {
         return m_context.get();
@@ -455,6 +486,7 @@ private:
 
     bool m_activatePending = false;
     std::unique_ptr<InputMethodContext> m_context;
+    std::vector<std::unique_ptr<InputMethodContext>> m_left;
     InputPanelV1 *m_inputPanel = nullptr;
 };
 
@@ -700,12 +732,42 @@ private Q_SLOTS:
         setKeymap("us", nullptr);
     }
 
+    /**
+     * Test that moving quickly between text fields cannot crash the Keyboard.
+     * Its context and the keyboard it grabbed are let go when a field is left,
+     * and a compositor may have sent more to both before it hears of that.
+     */
+    void testEventsAfterLeavingAField()
+    {
+        for (int i = 0; i < 40; ++i) {
+            auto *context = m_inputMethod->context();
+            QVERIFY(context);
+            QTRY_VERIFY(context->keyboard());
+            // Everything goes out in one piece, the leaving first.
+            m_inputMethod->leaveWithEventsUnderWay();
+            m_inputMethod->sendActivate();
+            wl_display_flush_clients(m_compositor->display());
+            QTRY_VERIFY2(m_child->state() == QProcess::NotRunning || (m_inputMethod->context() && m_inputMethod->context()->keyboard()),
+                         "The Keyboard did not take the next field");
+            QVERIFY2(m_child->state() == QProcess::Running, "The Keyboard crashed");
+        }
+        // Once the Keyboard has said it is done, nothing of the old fields is
+        // left with the compositor.
+        QTRY_COMPARE(m_inputMethod->contextsLeft(), 0);
+        // And the last field still takes the keys.
+        QSignalSpy keySpy(m_inputMethod->context(), &InputMethodContext::keyReceived);
+        sendKey(KEY_1, 10);
+        QTRY_VERIFY(!keySpy.isEmpty());
+    }
+
     void cleanupTestCase()
     {
         if (m_child) {
             if (m_child->state() != QProcess::NotRunning) {
+                // It is told to leave with a field still active, as at sign-out.
                 m_child->terminate();
-                m_child->waitForFinished(2000);
+                QVERIFY(m_child->waitForFinished(5000));
+                QCOMPARE(m_child->exitStatus(), QProcess::NormalExit);
             }
             m_child.reset();
         }

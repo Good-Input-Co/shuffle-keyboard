@@ -34,6 +34,13 @@ InputMethod::InputMethod()
             }
         },
         Qt::QueuedConnection);
+
+    // This object lives until the process ends, past the application and its
+    // connection to the compositor. A context still held is let go while the
+    // connection is there to be told.
+    connect(qGuiApp, &QObject::destroyed, this, [this]() {
+        m_current.reset();
+    });
 }
 
 InputMethod::~InputMethod() = default;
@@ -68,7 +75,11 @@ InputMethodContext::InputMethodContext(struct ::zwp_input_method_context_v1 *id)
 {
 }
 
-InputMethodContext::~InputMethodContext() = default;
+InputMethodContext::~InputMethodContext()
+{
+    // Events already on their way must not reach this object once it is gone.
+    destroy();
+}
 
 void InputMethodContext::zwp_input_method_context_v1_reset()
 {
@@ -126,8 +137,9 @@ Keyboard::Keyboard(::wl_keyboard *keyboard, InputMethodContext *parent)
 
 Keyboard::~Keyboard()
 {
-    // needs version guarding, and the versioning here is messed up here, unless we're in sync with seat :/
-    //        release();
+    // As above, but on this side only: release() needs a version the grabbed
+    // keyboard does not reliably report.
+    wl_keyboard_destroy(object());
 }
 
 std::optional<quint32> Keyboard::keycodeForKeysym(xkb_keysym_t keysym) const

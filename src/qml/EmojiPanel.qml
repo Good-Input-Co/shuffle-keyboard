@@ -10,7 +10,7 @@ import QtQuick
 // The emoji panel over the three upper rows: a row of categories above a grid
 // that scrolls sideways. It only commits the characters it shows, each one a
 // single code point, so every application receives exactly one character
-// (docs/KEYBOARD-CONTRACT.md § 1.0 boundaries).
+// (docs/KEYBOARD-CONTRACT.md § Not yet included).
 Item {
     id: root
 

@@ -570,13 +570,18 @@ Item {
         // for as long as the key is held.
         const y = state.key.y - cellHeight - pad * 2 - 6;
         state.popup = true;
-        accentPopup = { chars: chars, x: x, y: y, cellWidth: cellWidth, cellHeight: cellHeight, pad: pad, pick: -1 };
+        accentPopup = { chars: chars, x: x, y: y, cellWidth: cellWidth, cellHeight: cellHeight, pad: pad, pick: -1,
+                        keyFrom: state.key.x, keyTo: state.key.x + state.key.w };
         pickAccent(state.lx);
     }
     function pickAccent(x) {
         if (!accentPopup) return;
         const p = accentPopup;
-        const pick = Math.max(0, Math.min(p.chars.length - 1, Math.floor((x - p.x - p.pad) / p.cellWidth)));
+        // Half a cell of give at each end, and the key held always has one; a
+        // finger further out has slid off them, and lifting there types nothing.
+        const along = (x - p.x - p.pad) / p.cellWidth;
+        const off = (along < -0.5 || along > p.chars.length + 0.5) && (x < p.keyFrom || x > p.keyTo);
+        const pick = off ? -1 : Math.max(0, Math.min(p.chars.length - 1, Math.floor(along)));
         if (pick !== p.pick) accentPopup = Object.assign({}, p, { pick: pick });
     }
 

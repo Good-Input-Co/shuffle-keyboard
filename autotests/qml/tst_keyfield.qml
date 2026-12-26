@@ -6,6 +6,7 @@
 import QtQuick
 import QtTest
 import "../../src/qml"
+import "../../src/qml/KeyLanguages.js" as KeyLanguages
 
 // The key field against docs/KEYBOARD-CONTRACT.md § Layout and docs/INPUT.md
 // § Keys, § Flicks, § Caret trackpad and § Delete, driven by touch.
@@ -33,6 +34,7 @@ Item {
         when: windowShown
 
         function init() {
+            field.language = "en_US";
             field.activeLayer = "letters";
             field.shiftActive = false;
             field.capsActive = false;
@@ -106,6 +108,100 @@ Item {
             compare(row(1), "tab a s d f g h j k l enter");
             compare(row(2), "shift z x c v b n m , . /");
             compare(row(3), "ctrl alt space dot hide");
+        }
+
+        // ---- Languages ----
+
+        function rowOf(r) { return field.keys.filter(k => k.row === r && k.kind === "char").map(k => k.ch).join(""); }
+
+        function test_each_language_has_its_letters_data() {
+            return [
+                { tag: "de_DE", rows: ["qwertzuiop", "asdfghjkl", "yxcvbnm,./"], needs: "äöüß" },
+                { tag: "fr_FR", rows: ["azertyuiop", "qsdfghjklm", "wxcvbn',./"], needs: "éèêëàâæùûçîïôœÿ" },
+                { tag: "es_ES", rows: ["qwertyuiop", "asdfghjklñ", "zxcvbnm,./"], needs: "áéíóúüñ¿¡" },
+                { tag: "es_MX", rows: ["qwertyuiop", "asdfghjklñ", "zxcvbnm,./"], needs: "áéíóúüñ¿¡" },
+                { tag: "pt_BR", rows: ["qwertyuiop", "asdfghjklç", "zxcvbnm,./"], needs: "ãõáéíóúâêôàç" },
+                { tag: "pt_PT", rows: ["qwertyuiop", "asdfghjklç", "zxcvbnm,./"], needs: "ãõáéíóúâêôàç" },
+                { tag: "it_IT", rows: ["qwertyuiop", "asdfghjkl", "zxcvbnm,./"], needs: "àèéìòù" },
+                { tag: "nl_NL", rows: ["qwertyuiop", "asdfghjkl", "zxcvbnm,./"], needs: "ëïéóü" },
+                { tag: "pl_PL", rows: ["qwertyuiop", "asdfghjkl", "zxcvbnm,./"], needs: "ąćęłńóśźż" },
+                { tag: "en_GB", rows: ["qwertyuiop", "asdfghjkl", "zxcvbnm,./"], needs: "" }
+            ];
+        }
+        function test_each_language_has_its_letters(data) {
+            field.language = data.tag;
+            for (let r = 0; r < 3; ++r) compare(rowOf(r), data.rows[r]);
+            const letters = data.rows.join("");
+            for (let at = 0; at < 26; ++at) verify(letters.includes(String.fromCharCode(97 + at)));
+            const offered = letters + Object.values(field.accents).join("");
+            for (const ch of data.needs) verify(offered.includes(ch), ch);
+            for (const held in field.accents) verify(letters.includes(held), held);
+            // The block keeps its edge, and no key loses its size.
+            for (const kind of ["delete", "enter", "hide"]) {
+                const key = find(kind);
+                compare(key.x + key.w, field.implicitWidth, kind);
+                verify(key.w >= field.unitWidth, kind);
+            }
+            compare(find("char", "/").x + find("char", "/").w, field.implicitWidth);
+            // The digits stay where they are, and no key flicks to nothing.
+            compare(rowOf(0).split("").map(ch => field.flicks[ch]).join(""), "1234567890");
+            for (const key of field.keys) {
+                if (key.kind === "char") verify(field.flicks[key.ch], key.ch);
+            }
+        }
+
+        function test_every_listed_language_has_keys() {
+            for (const name of KeyLanguages.names) compare(KeyLanguages.nameFor(name), name);
+        }
+
+        function test_a_locale_finds_its_keys_data() {
+            return [
+                { tag: "de_AT", keys: "de_DE" }, { tag: "de_CH.UTF-8", keys: "de_DE" }, { tag: "fr_BE", keys: "fr_FR" },
+                { tag: "fr_CA", keys: "en_US" }, { tag: "fr_CH", keys: "de_DE" }, { tag: "es_AR", keys: "es_ES" },
+                { tag: "pt", keys: "pt_BR" }, { tag: "ja_JP", keys: "en_US" }, { tag: "zh_CN", keys: "en_US" },
+                { tag: "ko_KR", keys: "en_US" }, { tag: "C", keys: "en_US" }, { tag: "", keys: "en_US" }
+            ];
+        }
+        function test_a_locale_finds_its_keys(data) {
+            compare(KeyLanguages.nameFor(data.tag), data.keys);
+        }
+
+        function test_a_letter_key_past_z_has_a_capital() {
+            field.language = "es_ES";
+            tapChar("ñ");
+            field.shiftActive = true;
+            compare(field.labelFor(find("char", "ñ")), "Ñ");
+            tapChar("ñ");
+            compare(texts(), ["ñ", "Ñ"]);
+            compare(sent.signalArguments[1][2], Qt.ShiftModifier);
+        }
+
+        // Held and lifted, a key types its likeliest accent.
+        function test_a_held_key_types_the_likeliest_data() {
+            return [
+                { tag: "de_DE", ch: "s", types: "ß" }, { tag: "de_DE", ch: "a", types: "ä" }, { tag: "fr_FR", ch: "e", types: "é" },
+                { tag: "fr_FR", ch: "a", types: "à" }, { tag: "es_ES", ch: "/", types: "¿" }, { tag: "pt_BR", ch: "a", types: "ã" },
+                { tag: "it_IT", ch: "e", types: "è" }, { tag: "nl_NL", ch: "e", types: "ë" }, { tag: "pl_PL", ch: "l", types: "ł" },
+                { tag: "pl_PL", ch: "z", types: "ż" }
+            ];
+        }
+        function test_a_held_key_types_the_likeliest(data) {
+            field.language = data.tag;
+            const c = centre(find("char", data.ch));
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            tryVerify(() => field.accentPopup !== null);
+            touchEvent(field).release(0, field, c.x, c.y).commit();
+            compare(texts(), [data.types]);
+        }
+
+        function test_a_held_s_under_caps_is_one_capital() {
+            field.language = "de_DE";
+            field.capsActive = true;
+            const c = centre(find("char", "s"));
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            tryVerify(() => field.accentPopup !== null);
+            touchEvent(field).release(0, field, c.x, c.y).commit();
+            compare(texts(), ["ẞ"]);
         }
 
         // ---- Keys ----

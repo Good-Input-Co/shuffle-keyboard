@@ -41,7 +41,7 @@ installed, its Control Center can show the same entry.
 | Tap a letter, digit or mark | Types it as your finger lifts, or as soon as another finger lands, whichever comes first. Overlapping thumbs keep their order. |
 | Slide off a key before lifting | Nothing is typed, unless the slide is a flick down (§ Flicks). |
 | Tap the same key twice quickly | Types it twice. |
-| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it. Slide to one and lift to type it; lift off them to type nothing. |
+| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it. Slide to one and lift to type it; lift off them to type nothing. Which keys have them, and in what order, follows the language ([`KEYBOARD-CONTRACT.md`](KEYBOARD-CONTRACT.md) § Languages): Polish adds l and z, and Spanish the period and slash for `¡` and `¿`. In every language but English the likeliest is under the finger. |
 | Hold any other key but Delete or the space bar | Types it once, as your finger lifts. There is no repeat. |
 | Tap Shift | The next key is shifted: a capital letter, or the ANSI shift of comma, period or slash, `<` `>` `?`. Shift then lets go; tapping it again first cancels it. |
 | Double-tap Shift | Caps Lock: letters stay capitals until Shift is tapped again. |
@@ -73,9 +73,9 @@ height down. A move mostly sideways is not a flick.
 
 | Input | What happens |
 | --- | --- |
-| Flick Q to P down | 1 to 0. |
+| Flick the top row's letters down, Q to P in English | 1 to 0. |
 | Flick A to L down | `!` `@` `#` `$` `%` `^` `&` `*` `(`. |
-| Flick Z to M down | `)` `~` `` ` `` `€` `£` `§` `…`. |
+| Flick Z to M down | `)` `~` `` ` `` `€` `£` `§` `…`. Other languages have their own quotation marks here ([`KEYBOARD-CONTRACT.md`](KEYBOARD-CONTRACT.md) § Languages). |
 | Flick comma, period or slash down | Its ANSI shift: `<` `>` `?`. |
 | Flick a mark on the symbols layer down | Its ANSI shift: `_` `+` `{` `}` `\|` `:` `"` `~` `?`. |
 | Flick `123` down, or `ABC` on the symbols layer | Esc. A pending Ctrl, Alt or Shift goes with it, so Shift+Esc and Ctrl+Alt+Esc work as the application binds them. |

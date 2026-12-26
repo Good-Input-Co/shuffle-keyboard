@@ -96,6 +96,34 @@ comma, period and slash their ANSI shifts `<` `>` `?`, which Shift also types.
 `123` carries Esc the same way, small and grey above it, since it sits where a
 keyboard puts Esc.
 
+### Languages
+
+The letters follow the language chosen in Languages, on the keyboard's settings
+page, or the system's language until one is chosen. The page lists only
+languages the keys are written for, and one is in use at a time.
+`src/qml/KeyLanguages.js` holds them:
+
+| Language | Letters | What a flick down changes |
+| --- | --- | --- |
+| English, British and American | As in the table above | |
+| German | QWERTZ | `„` `“` in place of `~` `` ` `` |
+| French | AZERTY, with M ending the home row and an apostrophe after N | `«` `»` in place of `~` `` ` ``, `°` on M |
+| Spanish, of Spain and Mexico | Ñ after L | `«` `»` in place of `~` `` ` ``, `¿` on Ñ, `¡` in place of `£` |
+| Portuguese, of Brazil and Portugal | Ç after L | `º` on Ç |
+| Italian | As English | `«` `»` in place of `~` `` ` `` |
+| Dutch | As English | |
+| Polish | As English | `„` `”` in place of `~` `` ` `` |
+
+Any other system language gets the American keys, as does Canadian French; Swiss
+French gets QWERTZ. The footprint, pitch and stagger are the same in every
+language, and the digits and marks stay in their places. A tenth letter in the
+home row takes one unit from Go. Every accented letter of the language is on a
+held key, the likeliest under the finger, so holding and lifting types it.
+
+Japanese, Chinese and Korean are not listed: writing them takes a list to pick
+words from, which the keyboard does not have. On such a system the keys type
+plain letters.
+
 The Tette Dot is a plain white dot with no text label, the same dot
 Tettegouche draws. It sits right of the space bar and stands for whatever the
 person has bound to the bare Meta key, read live from KDE's global shortcuts

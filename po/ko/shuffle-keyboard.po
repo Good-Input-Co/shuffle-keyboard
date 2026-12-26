@@ -73,3 +73,26 @@ msgstr "텍스트 확장"
 #: qml/LanguagePopup.qml:116
 msgid "Settings"
 msgstr "설정"
+
+# The next ones are Shuffle's, made by machine and not yet read by a
+# native speaker.
+#, kde-format
+msgctxt "@title the on-screen keys' entry in the system tray"
+msgid "Keyboard"
+msgstr "키보드"
+
+#, kde-format
+msgid "Shuffle Keyboard"
+msgstr "Shuffle Keyboard"
+
+#, kde-format
+msgid "Touch keyboard and precision surface for Plasma"
+msgstr "Plasma용 터치 키보드와 정밀 조작판"
+
+#, kde-format
+msgid "Copyright 2024 Plasma Keyboard contributors; 2026 Shuffle Project"
+msgstr "Copyright 2024 Plasma Keyboard 기여자; 2026 Shuffle Project"
+
+#, kde-format
+msgid "Put the keyboard away"
+msgstr "키보드 넣기"

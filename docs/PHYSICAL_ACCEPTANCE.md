@@ -82,6 +82,10 @@ device.
   stays lit until tapped again.
 - **Accents:** Hold e, slide to `é` and lift. It types `é`; lifting off the
   accents types nothing.
+- **Languages:** In the keyboard's settings, choose Français and press Apply.
+  The keys change to AZERTY at once; hold e and lift, and it types `é`. Do the
+  same with Deutsch (QWERTZ, `ß` on s) and Español (`ñ` after l), then choose
+  the system's language again.
 - **Layers:** Run quickly through Shift, Caps, `123`, the emoji panel and `ABC`
   several times. Each behaves as `INPUT.md` § Keys says, and nothing is left
   stuck on.

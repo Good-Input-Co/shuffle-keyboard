@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 */
 
 import QtQuick
+import "KeyLanguages.js" as KeyLanguages
 
 // The keys: the original footprint, twelve and a half units across and centred
 // on the card, four rows, and one surface that reads every
@@ -23,6 +24,11 @@ Item {
     // The colours every key, pop-up and panel in the field is drawn with. The
     // window gives the theme's; a field on its own is drawn dark.
     property KeysPalette colours: KeysPalette {}
+
+    // The person's language, as a locale's name: what the letters' rows hold,
+    // what they flick to and what a held one offers (KeyLanguages.js).
+    property string language: "en_US"
+    readonly property var languageKeys: KeyLanguages.forLocale(language)
 
     property string activeLayer: "letters"
     property bool shiftActive: false
@@ -60,30 +66,26 @@ Item {
     readonly property int accentHold: 460
     readonly property int deleteHold: 480
     readonly property int arrowHold: 430
+    // Between two looks at the fingers; anything longer is a stall.
+    readonly property int longestFrame: 100
 
     // Each mark's ANSI shift, typed by Shift and by a flick down.
     readonly property var ansiShift: ({
         ",": "<", ".": ">", "/": "?", "[": "{", "]": "}", "\\": "|", "`": "~",
         ";": ":", "'": "\"", "-": "_", "=": "+"
     })
-    readonly property var flicks: Object.assign({
-        q: "1", w: "2", e: "3", r: "4", t: "5", y: "6", u: "7", i: "8", o: "9", p: "0",
-        a: "!", s: "@", d: "#", f: "$", g: "%", h: "^", j: "&", k: "*", l: "(",
-        z: ")", x: "~", c: "`", v: "€", b: "£", n: "§", m: "…"
-    }, ansiShift)
-    readonly property var accents: ({
-        a: "àáâäãåæ", e: "èéêëē", i: "ìíîï", o: "òóôöõøœ", u: "ùúûü",
-        n: "ñń", c: "çć", s: "ßś", y: "ÿý"
-    })
+    readonly property var flicks: Object.assign(KeyLanguages.flicksOf(languageKeys), ansiShift)
+    readonly property var accents: languageKeys.held
 
     // Rows as [kind, span] for the named keys, a string for a run of one-unit
     // character keys, and ["char", ch, span] for a wider character key.
     readonly property var bottomRow: [["ctrl", 1.5], ["alt", 1.5], ["space", 6.5], ["dot", 1.5], ["hide", 1.5]]
     readonly property var rowsByLayer: ({
         letters: [
-            [["num", 1], "qwertyuiop", ["delete", 1.5]],
-            [["tab", 1.25], "asdfghjkl", ["enter", 2.25]],
-            [["shift", 1.75], "zxcvbnm,.", ["char", "/", 1.75]],
+            [["num", 1], languageKeys.rows[0], ["delete", 1.5]],
+            // A tenth letter in the home row takes its unit from Go.
+            [["tab", 1.25], languageKeys.rows[1], ["enter", 11.25 - languageKeys.rows[1].length]],
+            [["shift", 1.75], languageKeys.rows[2], ["char", "/", 1.75]],
             bottomRow
         ],
         // The marks the letters leave out, each with its ANSI shift on a
@@ -191,10 +193,10 @@ Item {
     // A character key. A flick types its character as it is and leaves a
     // pending Shift pending.
     function typeCharacter(ch, flicked) {
-        const letter = /^[a-z]$/.test(ch);
+        const letter = KeyLanguages.isLetter(ch);
         const upper = letter && !flicked && (shiftActive !== capsActive);
         const shiftedMark = !flicked && shiftActive && ansiShift[ch] !== undefined;
-        const text = shiftedMark ? ansiShift[ch] : (upper ? ch.toUpperCase() : ch);
+        const text = shiftedMark ? ansiShift[ch] : (upper ? KeyLanguages.capital(ch) : ch);
         keyRequested(keyCodeFor(text), text, modifierMask(upper || shiftedMark));
         controlActive = false;
         altActive = false;
@@ -342,7 +344,26 @@ Item {
         return Math.min(1, state.dy / flickDistance);
     }
 
+    // Time nobody watched is not time held. After a stall the finger may have
+    // lifted already, with that still to be read, and a short tap must not
+    // become an accent, a caret or a run of deletes. One long frame's worth
+    // still counts, so holds work on a PC too slow to look more often.
+    property real lastWatched: 0
+    function watch() {
+        const now = Date.now();
+        const gap = now - lastWatched;
+        lastWatched = now;
+        if (gap > longestFrame) {
+            for (const id in touches) {
+                touches[id].t0 += gap - longestFrame;
+                touches[id].nextRepeat = Math.max(touches[id].nextRepeat, now);
+            }
+        }
+        return now;
+    }
+
     function press(point) {
+        const now = watch();
         // A finger landing types whatever character another is still on, so
         // overlapping thumbs keep their order.
         for (const id in touches) {
@@ -356,7 +377,7 @@ Item {
         }
         const key = keyAt(point.x, point.y);
         const state = { key: key, x0: point.x, y0: point.y, lx: point.x, ly: point.y, dx: 0, dy: 0,
-                        t0: Date.now(), cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
+                        landed: now, t0: now, cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
                         repeating: false, nextRepeat: 0, repeats: 0, popup: false, done: !key };
         if (key && key.kind === "space" && point.x >= markRect.x) state.done = true;
         touches[point.pointId] = state;
@@ -431,7 +452,7 @@ Item {
             return;
         }
         if (key.kind === "delete" && state.scrub) {
-            const quick = Date.now() - state.t0 < 240 && state.dx < -wordFlick;
+            const quick = Date.now() - state.landed < 240 && state.dx < -wordFlick;
             if (quick) {
                 collapseMarks();
                 deleteWord();
@@ -465,7 +486,7 @@ Item {
 
     // Time-held behaviour, read every frame while a finger is down.
     function tick() {
-        const now = Date.now();
+        const now = watch();
         for (const id in touches) {
             const state = touches[id];
             if (state.done) continue;
@@ -540,7 +561,7 @@ Item {
 
     function showAccents(state) {
         const upper = shiftActive !== capsActive;
-        const chars = Array.from(accents[state.key.ch]).map(c => upper ? c.toUpperCase() : c);
+        let chars = Array.from(accents[state.key.ch]).map(c => upper ? KeyLanguages.capital(c) : c);
         const cellWidth = unitWidth * 0.78, cellHeight = rowHeight * 0.8, pad = 6;
         const width = chars.length * cellWidth + pad * 2;
         const x = Math.max(0, Math.min(field.width - width, state.key.x + state.key.w / 2 - width / 2));
@@ -548,6 +569,10 @@ Item {
         // Over the top row they reach past the card, over the window above,
         // for as long as the key is held.
         const y = state.key.y - cellHeight - pad * 2 - 6;
+        if (languageKeys.near) {
+            const under = Math.floor((state.lx - x - pad) / cellWidth);
+            chars = KeyLanguages.around(chars, Math.max(0, Math.min(chars.length - 1, under)));
+        }
         state.popup = true;
         accentPopup = { chars: chars, x: x, y: y, cellWidth: cellWidth, cellHeight: cellHeight, pad: pad, pick: -1 };
         pickAccent(state.lx);
@@ -570,7 +595,7 @@ Item {
 
     function labelFor(key) {
         switch (key.kind) {
-        case "char": return /^[a-z]$/.test(key.ch) && (shiftActive !== capsActive) ? key.ch.toUpperCase() : key.ch;
+        case "char": return KeyLanguages.isLetter(key.ch) && (shiftActive !== capsActive) ? KeyLanguages.capital(key.ch) : key.ch;
         case "esc": return "Esc";
         case "tab": return "Tab";
         case "enter": return "Go";
@@ -582,6 +607,32 @@ Item {
         case "delete": return terminal && markCount > 0 ? String(markCount) : "";
         }
         return "";
+    }
+    // What a screen reader calls a key. Those drawn as a sign, and the marks a
+    // voice would read as a pause, go by name.
+    function spokenFor(key) {
+        switch (key.kind) {
+        case "hide": return qsTr("Put the keyboard away");
+        case "delete": return qsTr("Delete");
+        case "emoji": return qsTr("Emoji");
+        case "left": return qsTr("Left");
+        case "right": return qsTr("Right");
+        case "up": return qsTr("Up");
+        case "down": return qsTr("Down");
+        case "dot": return qsTr("Meta");
+        case "num": return activeLayer === "letters" ? qsTr("Numbers and symbols") : qsTr("Letters");
+        }
+        switch (labelFor(key)) {
+        case ".": return qsTr("Period");
+        case ",": return qsTr("Comma");
+        case "-": return qsTr("Dash");
+        case "'": return qsTr("Apostrophe");
+        case ";": return qsTr("Semicolon");
+        case "`": return qsTr("Backtick");
+        case "!": return qsTr("Exclamation mark");
+        case "?": return qsTr("Question mark");
+        }
+        return labelFor(key);
     }
     function glyphFor(key) {
         if (key.kind === "delete") return terminal && markCount > 0 ? "" : "delete";
@@ -632,7 +683,9 @@ Item {
             quiet: field.caretMoving
 
             Accessible.role: Accessible.Button
-            Accessible.name: modelData.kind === "hide" ? qsTr("Put the keyboard away") : label
+            Accessible.name: field.spokenFor(modelData)
+            Accessible.checkable: ["shift", "ctrl", "alt"].indexOf(modelData.kind) >= 0
+            Accessible.checked: Accessible.checkable && (active || locked)
             Accessible.onPressAction: field.activate(modelData)
 
             // The trackpad mark at the space bar's right end.

@@ -6,96 +6,44 @@
 
 import QtQuick
 import QtQuick.Controls as QQC2
-import QtQuick.Layouts
 
-import QtQuick.VirtualKeyboard
-import QtQuick.VirtualKeyboard.Settings
-
-import org.kde.kitemmodels
 import org.kde.kirigami as Kirigami
 
+import "KeyLanguages.js" as KeyLanguages
+
+// The languages the keys are written for, one of which is in use. The system's
+// comes first, as the empty name, and is what stands until one is chosen.
 ListView {
     id: root
 
-    property var sourceModel: []
-    property string searchText: ''
-
-    model: sourceModel
-
-    function updateModel() {
-        let list = [];
-        for (let locale of sourceModel) {
-            const localeText = Qt.locale(locale).nativeLanguageName;
-            if (searchText.length === 0 || localeText.toLowerCase().indexOf(searchText.toLowerCase()) !== -1) {
-                list.push(locale)
-            }
-        }
-        model = list;
-    }
-    onSearchTextChanged: updateModel()
-    onSourceModelChanged: updateModel()
-
-    Connections {
-        target: VirtualKeyboardSettings
-
-        function onAvailableLocalesChanged() {
-            root.sourceModel = VirtualKeyboardSettings.availableLocales;
-        }
+    // What was chosen before in a longer list may have no keys of its own.
+    readonly property string chosen: {
+        const kept = kcm.enabledLocales[0] || "";
+        return KeyLanguages.names.includes(kept) ? kept : "";
     }
 
-    // HACK: needed to populate VirtualKeyboardSettings.availableLocales
-    InputPanel {}
-
-    headerPositioning: ListView.OverlayHeader
-    header: QQC2.ToolBar {
-        width: parent.width
-        z: 999 // On top of content
-        position: QQC2.ToolBar.Header
-
-        topPadding: Kirigami.Units.largeSpacing
-        bottomPadding: Kirigami.Units.largeSpacing
-        leftPadding: Kirigami.Units.largeSpacing
-        rightPadding: Kirigami.Units.largeSpacing
-
-        Kirigami.Theme.inherit: false
-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
-
-        contentItem: ColumnLayout {
-            spacing: 0
-
-            Kirigami.SearchField {
-                id: searchField
-                placeholderText: i18n("Filter languages…")
-                Accessible.name: i18n("Filter languages")
-
-                Layout.fillWidth: true
-
-                onTextChanged: {
-                    root.searchText = text;
-                    searchField.forceActiveFocus();
-                }
-            }
-
-            Kirigami.InlineMessage {
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Layout.fillWidth: true
-                text: i18n("No languages selected. The default keyboard layout for the system will be used.")
-                type: Kirigami.MessageType.Information
-                visible: kcm.enabledLocales.length === 0
-            }
-        }
+    function called(locale) {
+        const own = Qt.locale(locale);
+        const name = own.nativeLanguageName;
+        // Two of a kind are told apart by their country, where the name
+        // doesn't say ("British English" does).
+        const twice = !name.includes(" ") && KeyLanguages.names.filter(n => n.split("_")[0] === locale.split("_")[0]).length > 1;
+        const shown = name.charAt(0).toLocaleUpperCase(own) + name.slice(1);
+        return twice ? i18nc("a language and the country it is written for", "%1 (%2)", shown, own.nativeTerritoryName) : shown;
     }
 
-    delegate: QQC2.CheckDelegate {
+    model: [""].concat(KeyLanguages.names)
+
+    delegate: QQC2.RadioDelegate {
+        required property string modelData
+
         width: root.width
-        text: Qt.locale(modelData).nativeLanguageName
-        checked: kcm.enabledLocales.includes(modelData)
-        onCheckedChanged: {
-            if (checked) {
-                kcm.enableLocale(modelData);
-            } else {
-                kcm.disableLocale(modelData);
-            }
+        text: modelData !== "" ? root.called(modelData)
+                               : i18n("The system's language (%1)", root.called(KeyLanguages.nameFor(Qt.locale().name)))
+        checked: root.chosen === modelData
+        onClicked: {
+            kcm.chooseLocale(modelData);
+            checked = Qt.binding(() => root.chosen === modelData);
         }
     }
 }

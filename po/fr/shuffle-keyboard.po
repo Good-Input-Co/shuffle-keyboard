@@ -82,3 +82,14 @@ msgstr "Clavier tactile et surface de précision pour Plasma"
 
 msgid "Put the keyboard away"
 msgstr "Ranger le clavier"
+
+# The next ones are Shuffle's, made by machine and not yet read by a
+# native speaker.
+#, kde-format
+msgctxt "@title the on-screen keys' entry in the system tray"
+msgid "Keyboard"
+msgstr "Clavier"
+
+#, kde-format
+msgid "Copyright 2024 Plasma Keyboard contributors; 2026 Shuffle Project"
+msgstr "Copyright 2024 Plasma Keyboard contributors; 2026 Shuffle Project"

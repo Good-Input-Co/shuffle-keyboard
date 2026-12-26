@@ -604,6 +604,8 @@ Item {
         case "'": return qsTr("Apostrophe");
         case ";": return qsTr("Semicolon");
         case "`": return qsTr("Backtick");
+        case "!": return qsTr("Exclamation mark");
+        case "?": return qsTr("Question mark");
         }
         return labelFor(key);
     }
@@ -658,7 +660,7 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: field.spokenFor(modelData)
             Accessible.checkable: ["shift", "ctrl", "alt"].indexOf(modelData.kind) >= 0
-            Accessible.checked: active || locked
+            Accessible.checked: Accessible.checkable && (active || locked)
             Accessible.onPressAction: field.activate(modelData)
 
             // The trackpad mark at the space bar's right end.

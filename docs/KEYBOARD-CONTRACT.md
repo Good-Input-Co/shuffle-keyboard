@@ -1,311 +1,343 @@
-# Shuffle Keyboard
+# How the keyboard works
 
-Shuffle Keyboard is a touch keyboard and precision pointer for Plasma. On a
-supported 10–13 inch touch device it types into any application and points at
-anything, with no physical keyboard or mouse. This document
-describes the Keyboard; [`INPUT.md`](INPUT.md) lists every input it handles and
-what each does.
+How Shuffle Keyboard looks, how its keys are laid out and sized, when it opens and
+closes, and how it works with KWin, Kadunce and the desktop's panels.
+[INPUT.md](INPUT.md) lists every tap and drag.
+[FEASIBILITY.md](FEASIBILITY.md) says why it's built on KDE's Plasma Keyboard.
 
-## What it owns
+- [What we add, and what Qt and KWin do](#what-we-add-and-what-qt-and-kwin-do)
+- [How it looks](#how-it-looks)
+- [Layout](#layout)
+- [Height](#height)
+- [Editing](#editing)
+- [Trackpad mode](#trackpad-mode)
+- [Showing and hiding](#showing-and-hiding)
+- [The bottom of the screen](#the-bottom-of-the-screen)
+- [Rules for changes](#rules-for-changes)
+- [Not yet included](#not-yet-included)
 
-The Keyboard decides the layout, height, precision surface, showing and hiding,
-and presentation. It has no input engine of its own. A touched key goes to Qt
-Virtual Keyboard, Plasma Keyboard's input-method client hands the result to
-KWin, and KWin delivers it through the application's own text-input path. Qt and
-KWin handle locale, keymaps and application compatibility.
-[`FEASIBILITY.md`](FEASIBILITY.md) records why this base was chosen.
+Kadunce shows windows as cards. Shuffle for Plasma is a desktop that bundles this
+keyboard. Neither is needed.
 
-The precision surface moves the pointer as the Keyboard itself, through KWin's
-fake-input protocol. KWin offers that protocol only to the program its desktop
-entry names in full, and the Keyboard's entry asks for it. The pointer then
-moves with no prompt and no remote-control notice, just as the keys type. Where
-KWin does not offer it, the surface falls back to the desktop's RemoteDesktop
-portal. Before its first portal call the Keyboard names itself to the portal as
-`org.shuffle.Keyboard`. Plasma then asks once, by that name, and shows its
-remote-control notice only while the surface is latched.
+## What we add, and what Qt and KWin do
 
-## The card
+The fork decides the layout, the height, the gestures, trackpad mode, the look, and
+when the keys open and close. It has no input engine. What you type gets to an
+application like this:
 
-This section is the Keyboard's local page in the suite's visual language,
-Itasca, whose one core sheet is Kadunce's `docs/ITASCA-VISUAL-LANGUAGE.md`:
-colour, type, space, shape, depth and motion come from there, and the card
-and its keys are picks from those layers.
+| Step | A plain key | A key with Ctrl or Alt, or Shift with a key that types no letter |
+| --- | --- | --- |
+| 1 | Goes to Qt Virtual Keyboard | Skips Qt Virtual Keyboard |
+| 2 | Plasma Keyboard's input-method client passes the result to KWin | The same client passes it to KWin as a key press with its modifiers |
+| 3 | KWin delivers it to the application | KWin delivers it to the application |
 
-The keyboard is a card: a `#141414` surface with a hairline border and 10 px
-rounded top corners, which its keys and the precision surface share. It keeps
-a 10 px gutter, the same as Kadunce's cards, at the left and right only. It
-sits flush with the screen's bottom edge and lies over the window above, since
-a gutter there would only cost rows.
+"A key that types no letter" is Go, Tab, the space bar, Esc, Delete or an arrow. Qt
+and KWin handle keymaps and application compatibility.
 
-The card is monochrome: that dark surface, Ghost White `#F8F8FF` and grey
-hairlines, with no accent colour. Keys have hairline outlines, open spacing
-and floating Ghost White labels. A key that is on (Shift, Caps, Ctrl, Alt)
-fills. There are no skeuomorphic keys, dense outlines or permanent toolbars.
+The keyboard is designed for touchscreens of 10 to 13 inches.
 
-The card follows the Plasma style, as the desktop's panels do, not the colours
-programs use. It uses the dark colours above unless the style is light and
-its text reads on it (WCAG AA, 4.5:1). Then the surface is the style's
-window colour, the labels its text colour, and every hairline, fill and the
-trackpad are mixed from those two, so a label and what it sits on always come
-from the same style. The accents' pop-up stands on the style's view colour where
-the labels read on it, and on the card's own colour where they do not. A style
-that keeps its panels dark under light programs keeps the keys dark. At the
-sign-in screen the keys are always dark.
+## How it looks
 
-Its top strip, 10 px above a 6 px band and 10 px below it, is kept clear for
-word predictions, which the Keyboard does not offer yet (§ Not yet included).
-The strip stays empty and ignores touches. There is no handle; the Hide key puts
-the keys away.
+The keyboard follows [Itasca](https://github.com/Good-Input-Co/kadunce/blob/main/docs/ITASCA-VISUAL-LANGUAGE.md),
+the visual language all the parts share. Color, type, space, shape, depth and
+motion come from there.
+
+The keys sit on a card at the bottom of the screen, over the window above it.
+
+| Part | Value |
+| --- | --- |
+| Card | `#141414` with a hairline border |
+| Labels | Ghost White, `#F8F8FF` |
+| Corners | 10 px, at the top of the card only |
+| Space at the sides | 10 px left and right, the same as Kadunce's default gap |
+| Space at the bottom | None. A gap there would only cost key height |
+| Clear strip above the keys | 26 px. It's empty and ignores touches |
+
+- The card is one dark color with gray hairlines and no accent color.
+- Keys have hairline outlines and open spacing. A key that is on (Shift, Caps Lock,
+  Ctrl or Alt) is filled.
+- Don't make keys look like physical ones, and don't add heavy outlines, toolbars
+  that are always there, or a handle. The Hide key closes the keys.
+- The clear strip is kept for word suggestions, which don't exist yet.
+
+### Light and dark
+
+The keyboard follows the Plasma style, as the desktop's panels do. It doesn't
+follow the colors that applications use.
+
+- It uses the dark colors above unless the Plasma style is light and its text reads
+  clearly on it, at 4.5:1 or better (WCAG AA).
+- On a light style, the card uses the style's window color and the labels use its
+  text color. Hairlines, fills and the trackpad are mixed from those two, so a label
+  always reads on what's behind it.
+- The accents pop-up uses the style's view color if the labels read on it, or the
+  card's color if they don't.
+- At the sign-in screen the keys are always dark.
 
 ## Layout
 
-The key block is the original footprint: twelve and a half units wide and
-centred in the card, with the card's surface clear at either side, where the
-hands hold the device. Every character key is one unit, at one pitch on every
-row, except the slash, which fills the bottom row's end. Q begins at 1 unit, A
-at 1.25 and Z at 1.75: the home row a quarter unit right of the top row and the
-bottom row a further half. This puts the gap between the hands, between T and
-Y, at the card's centre ([`FEASIBILITY.md`](FEASIBILITY.md) § Row
-geometry). Changing the footprint, pitch or stagger takes new evidence, not a
-preference.
+The keys form a block 12.5 units wide, centered on the card. The space at either
+side is where your hands hold the device. Every character key is one unit wide,
+except the slash, which fills the end of its row.
 
-| Row | Keys, with widths in units |
+| Row | Keys, with widths in units | First letter starts at |
+| --- | --- | --- |
+| 1 | `123` 1, Q to P, Delete 1.5 | 1 |
+| 2 | Tab 1.25, A to L, Go 2.25 | 1.25 |
+| 3 | Shift 1.75, Z to M, comma, period, slash 1.75 | 1.75 |
+| 4 | Ctrl 1.5, Alt 1.5, Space 6.5, Tette Dot 1.5, Hide 1.5 | |
+
+The gap between T and Y, where your hands meet, is at the card's center. Delete, Go,
+the slash and Hide all end on the same right edge. There is no Caps Lock key, right
+Shift, arrow key or permanent number row.
+
+**Don't change** the width, the key spacing or the row offsets without a new typing
+test. [FEASIBILITY.md](FEASIBILITY.md) § Row geometry has the last one.
+
+The layout is always this one, English QWERTY. System Settings has an **On-Screen
+Keyboard** page, under Keyboard, that this fork inherits from Plasma Keyboard. Its
+language list doesn't change the keys. That page is not the **Virtual Keyboard**
+page, where you choose which keyboard Plasma starts.
+
+What the special keys look like:
+
+| Key | Label |
 | --- | --- |
-| 1 | `123` 1, Q to P, Delete 1.5 |
-| 2 | Tab 1.25, A to L, Go 2.25 |
-| 3 | Shift 1.75, Z to M, comma, period, slash 1.75 |
-| 4 | Ctrl 1.5, Alt 1.5, Space 6.5, Tette Dot 1.5, Hide 1.5 |
+| Delete | A left arrow |
+| Go | "Go", dark text on muted Ghost White. It's Enter |
+| Shift | "Shift". A double tap is Caps Lock |
+| Space | "Space", with the trackpad mark at its right end |
+| Tette Dot | A plain white dot, the same one that Tettegouche, the search app, uses |
+| Hide | A keyboard above a small down arrow |
 
-Delete, Go, the slash and Hide end on one right edge, and none of them moves a
-letter. There is no Caps key, no right Shift, no arrow key and no permanent
-number row.
+The Tette Dot does what the bare Meta key does in Plasma. The keyboard reads that
+from KDE's global shortcuts each time, so it isn't tied to one application.
 
-Labels:
+### Second characters
 
-- **Delete** is a left arrow with a stem.
-- **Go** is Enter. It fills the home row's gap and is muted Ghost White with
-  dark text.
-- **Shift** carries one-shot Shift and Caps.
-- **Hide** is a keyboard over a downward chevron.
+Most keys show a second character, small and gray, above their own. A flick down
+types it ([INPUT.md](INPUT.md) § Flicks).
 
-Every letter, the comma, the period and the slash show a second character
-small and grey above their own, and a flick down types it
-([`INPUT.md`](INPUT.md) § Flicks). The top row carries the digits, the home row
-`!` to `(`, and the bottom row `)` `~` `` ` `` `€` `£` `§` `…`, then the
-comma, period and slash their ANSI shifts `<` `>` `?`, which Shift also types.
-`123` carries Esc the same way, small and grey above it, since it sits where a
-keyboard puts Esc.
+| Keys | Second characters |
+| --- | --- |
+| Top row, Q to P | `1` to `0` |
+| Home row, A to L | `!` `@` `#` `$` `%` `^` `&` `*` `(` |
+| Bottom row, Z to M | `)` `~` `` ` `` `€` `£` `§` `…` |
+| Comma, period, slash | `<` `>` `?`. Shift types these too |
+| `123` | Esc, which is where a physical keyboard has it |
 
-The Tette Dot is a plain white dot with no text label, the same dot
-Tettegouche draws. It sits right of the space bar and stands for whatever the
-person has bound to the bare Meta key, read live from KDE's global shortcuts
-rather than tied to a named applet.
+### Symbols and emoji
 
-The space bar is the widest key and carries the trackpad mark at its right end.
-[`INPUT.md`](INPUT.md) § Keys says what each key does.
+`123` replaces the letters with symbols, and reads `ABC` while they show:
 
-`123` swaps the letters for one symbols layer, and reads `ABC` while it shows.
-Its top row holds the digits. Its home row holds Esc in Tab's place, then the
-marks the letters leave out, `-` `=` `[` `]` `\` `;` `'` `` ` `` `/`, each with
-its ANSI shift small and grey above it for a flick down: `_` `+` `{` `}` `|`
-`:` `"` `~` `?`. Its bottom row holds Emoji in Shift's place, then `!` to `)`.
-Delete is Backspace on every layer. The layer keeps the card's shape, with no
-overlap, clipping or dead gaps.
+| Row | Keys |
+| --- | --- |
+| 1 | The digits, and Delete |
+| 2 | Esc in place of Tab, then `-` `=` `[` `]` `\` `;` `'` `` ` `` `/`, and Go |
+| 3 | Emoji in place of Shift, then `!` to `)` |
+| 4 | The same as for letters |
 
-Emoji swaps the three upper rows for an emoji panel, a sideways-scrolling grid
-under a row of categories. The bottom row stays, its first key reading `ABC`
-to return to the letters.
+A flick down on a mark in row 2 types `_` `+` `{` `}` `|` `:` `"` `~` `?`.
+
+Emoji replaces the upper three rows with a grid that scrolls sideways, under a row
+of categories. The bottom row stays, with `ABC` first, to return to the letters.
+There is no Delete key while the emoji show.
+
+No layer may change the card's shape, or have keys that overlap or are cut off, or
+gaps between them.
 
 ## Height
 
-The card is 44% of the screen's height wherever that gives keys at least 16 mm
-tall, and the person cannot change it. Where Kadunce runs, it moves the window
-in use up to make room (§ Showing and hiding), so shorter keys would win back no
-screen. At 45% the room left above the keys was shorter than a browser makes
-itself, so a screen that already reaches 16 mm keeps 44%: on a 13-inch tablet
-the keys are about 17 mm.
+The card is 44% of the screen's height, or taller if the keys would otherwise be
+under 16 mm. You can't change it.
 
-Keys are never under 16 mm where the screen is wide enough to hold them.
-Where 44% would give smaller keys, as on a 10-inch tablet, the card grows until
-they reach 16 mm, about half a Surface Go's height. It never grows past the
-size at which twelve and a half square keys still fit inside the card's
-gutters, so it takes no height the keys cannot use. Width sets the ceiling:
-16 mm on a Surface Go, about 15.6 mm on a 10.1-inch 16:10 tablet, which takes
-53% of its height to get there, and less on a tablet held upright. A screen
-that does not report its size keeps 44%. `src/qml/KeySizing.qml` holds the
-rule and `autotests/qml/tst_keysizing.qml` proves it.
+| Screen | Key height | Card height |
+| --- | --- | --- |
+| 13-inch tablet | About 17 mm | 44% of the screen |
+| Surface Go | 16 mm | About half the screen |
+| 10.1-inch tablet, 16:10 | About 15.6 mm, limited by its width | 53% of the screen |
+| A tablet held upright | Less, limited by its width | |
+| A screen that doesn't report its size | | 44% of the screen |
 
-The four rows set the key height, and a character key is as wide as it is tall.
-Where twelve and a half square units would not fit inside the card's gutters,
-every key narrows together until they do, and the pitch stays one on every row.
+- The card never grows past the point where 12.5 square keys fill its width.
+- A character key is as wide as it is tall. If 12.5 square keys don't fit, every key
+  gets narrower by the same amount.
+- `src/qml/KeySizing.qml` has the sums, and `autotests/qml/tst_keysizing.qml` tests
+  them.
 
-With more than one display, the card and its keys are sized for the display the
-keys stand on, which the compositor chooses. The card is as wide as that display
-and never wider, so it never reaches onto the display beside it: when the
-displays it lies on change, it takes the narrowest display's width first, and
-the width of the one it stands on once that is known
-(`InputPanelWindow::standingWidth`).
+**Why 44%:** at 45%, the space left above the keys was shorter than the smallest
+window a browser allows on a 13-inch tablet.
+
+**With more than one display,** KWin chooses which one the keys open on. The card is
+sized for that display and never reaches onto the one beside it. When displays
+change, the card first takes the width of the narrowest one. It takes its own
+display's width once that is known (`InputPanelWindow::standingWidth`).
 
 ## Editing
 
-Editing is on the keys, not beside them:
+You edit with the keys themselves: slide along the space bar to move the text
+cursor, drag left from Delete to remove text, or tap Ctrl, Alt or Shift before
+another key. [INPUT.md](INPUT.md) § Keys, § Caret trackpad and § Delete give the
+details.
 
-- **The caret trackpad.** Holding the space bar, or sliding along it, turns the
-  key block into a surface that moves the text cursor with arrow keys, so it
-  works wherever arrow keys do, terminals included.
-- **The delete scrub.** A drag left from Delete marks characters to delete; a
-  flick left deletes a word.
-- **Modifier chords**: Ctrl, Z undoes and Ctrl, Shift, Z redoes, as the
-  application defines them. A pending Shift, Ctrl or Alt reaches the
-  application with every key that types no letter, Go, Tab, the space bar,
-  Esc, Delete and each caret step, so keybinds such as Shift+Enter work and
-  Shift with the caret trackpad selects. Double-tapped, Ctrl or Alt stays on
-  until tapped again or the keys go away. Keys reach the application being
-  typed into; the desktop's own shortcuts, such as Alt+Tab, do not hear them.
+These keys reach only the application you're typing in. Desktop shortcuts such as
+Alt+Tab don't work from them.
 
-There is no history scrub. [`INPUT.md`](INPUT.md) § Caret trackpad and
-§ Delete give each input.
+## Trackpad mode
 
-## Precision surface
+Tapping the trackpad mark, at the space bar's right end, turns the whole keyboard
+into a trackpad for the pointer. The program and [INPUT.md](INPUT.md) call it the
+precision surface; § Precision surface there lists what each touch does.
 
-The trackpad mark at the space bar's right end latches the whole keyboard as a
-trackpad; [`INPUT.md`](INPUT.md) § Precision surface lists what each touch
-does. While latched, the keys dim and do not type, and they stay up whatever the
-pointer does. The mark stays live and lit, and Hide stays live and undimmed.
-Putting the keys away, with Hide or the tray entry, ends the latch, and they
-stay away until they are next asked for. The surface is the keyboard's
-full footprint below the top strip. Through the portal, latching asks for
-pointer control and ending the latch gives it back. Until the portal grants
-pointer control, the surface says it has none instead of pointing. If the
-portal ends that control, because it restarted or the permission was withdrawn,
-the surface says so again and the next touch asks afresh.
+- The keys dim and don't type. They stay up, whatever the pointer does.
+- The trackpad covers the keyboard, below the clear strip.
+- The mark lights up and still works. So does Hide, which isn't dimmed.
+- Tapping the mark again goes back to typing.
+- Hide, the tray entry, or Kadunce closing the keys also ends trackpad mode. The keys
+  then stay closed until something asks for them.
+- A touch that starts on the mark is for trackpad mode. A touch anywhere else on the
+  space bar types a space or moves the text cursor.
+- The trackpad has no desktop gestures and doesn't edit text.
 
-The mark and the caret trackpad share the space bar and do not overlap: a touch
-that begins on the mark latches the pointer, and a touch anywhere else on the
-space bar types a space or moves the text cursor. The precision surface leaves
-the desktop's own touch gestures to the desktop, and editing to the keys
-(§ Editing).
+### How it moves the pointer
+
+The keyboard uses KWin's fake-input protocol, so there is nothing to allow and no
+remote-control notice. KWin offers that protocol only to a program whose desktop
+entry asks for it and gives the program's full path. The keyboard's entry does both.
+
+If KWin doesn't offer the protocol, the keyboard uses the desktop's RemoteDesktop
+portal. That also happens if it was built without `plasma-wayland-protocols`. With
+the portal:
+
+- Plasma asks for permission the first time, and names the keyboard as
+  `org.shuffle.Keyboard`.
+- Plasma shows its remote-control notice while trackpad mode is on. Turning trackpad
+  mode off gives the pointer back.
+- Until you allow it, the trackpad shows a message instead of moving the pointer.
+- If the portal restarts or the permission is taken away, the message returns. Your
+  next touch asks again.
 
 ## Showing and hiding
 
-The keys come up when a text field is tapped, and when their entry in the system
-tray is tapped with them down; tapped with them up, it puts them away. The entry
-implements the tray protocol directly, since this process loads no widget
-toolkit. It has no menu.
+The keys open when you tap a text field or their entry in the system tray. They
+close with Hide, the tray entry, or when typing ends. The tray entry has no menu. The
+keyboard implements the tray protocol directly, because the program loads no widget
+toolkit.
 
-A raise from the tray entry leaves the focus on a text box that is ready to be
-typed into. Only a cold start needs more: straight after signing in, before any
-text field has been touched, the compositor's request alone shows nothing. The
-Keyboard then borrows the focus with an invisible field until the keys go, and
-the focus returns to where it was.
+### When the keys move
 
-KWin 6.8.1 throws away an application's request for the keys when it arrives a
-moment before the field counts as active, which is when Qt sends it. So 150 ms
-after a field arrives, if the compositor would show keys for the last touch but
-shows none, the Keyboard asks it directly, as an application focusing its own
-field would (`showKeysForField` in `src/keysrequest.h`). Where the compositor
-showed them for that field, nothing more happens, even if they have gone again:
-keys the application or Kadunce put away stay away.
+The keys rise from the bottom edge of the screen and slide back into it.
 
-They rise from the screen's bottom edge on their own and go back into it,
-whether the Hide key, the tray entry, the end of typing or the application put
-them away. Keys going because typing ended, or because an application asked the
-compositor to put them away, leave before the window goes. They wait 150 ms
-before setting off, because a field that lets go is often handing over to the
-next one, as a browser's boxes do; then nothing moves. For 1.2 s after a tap on
-the Tette Dot nothing but the Hide key moves them or takes their window, because
-what it opens, usually Search, can take its field that late; the keys stay up
-and the dock stays where it is. If no field has taken them by then, they go as
-they would have. Asked for again on the
-way out, they come back from where they are. A window taken away while its keys
-were still on screen, as a handover can do for a frame or two, and shown again
-within that same wait, keeps its keys where they were rather than rising from
-the edge again.
+| What happened | What the keys do |
+| --- | --- |
+| A text field asks for them | They rise. If a dock is at the bottom, they first wait until it has made room (§ The bottom of the screen) |
+| You tap Hide or the tray entry | They close at once |
+| Typing ends, or an application closes them | They wait 150 ms, then close. Moving from one field to the next often closes one and opens the other, and this wait keeps the keys still |
+| You tap the Tette Dot | Only Hide can close them for the next 1.2 s. What the dot opens, usually Search, can take that long to be ready for typing |
+| They're asked for while closing | They rise again from where they are |
+| KWin takes their window away for a moment and shows it again within the same wait | They stay where they were |
 
-Where a dock holds the bottom of the screen, they rise only once it has left
-and given up its room (§ The bottom of the screen).
+The keys move at Plasma's animation speed. At the fastest setting they appear and
+disappear at once.
 
-Their travel follows Plasma's animation speed, so they keep pace with the rest
-of the desktop. At the fastest setting they arrive and leave at once.
+### Straight after signing in
 
-Before each motion with a destination, and on a press of the Hide key, the keys
-tell Kadunce where they will rest and when (`keyboardHeading` on
-`co.goodinput.Kadunce`). Kadunce moves the window in use with them, and
-resizes it once, at rest, not every frame.
-Without Kadunce, nothing answers and nothing changes. When Kadunce sends the
-keys away (`keysSentAway` on `co.goodinput.Kadunce`), because the window typed
-into was put away or closed and the next one's field did not ask for them, they
-go as the Hide key sends them and the compositor hides them once they are out,
-so the dock returns after them. A request for the keys
-made on the person's behalf, from the tray entry or the precision surface, goes
-through Kadunce when it is running, so Kadunce knows it was asked; otherwise it
-goes to the compositor directly.
+The tray entry leaves the focus where it is, so you type into the text box that was
+ready. Straight after signing in, before you've touched any text field, KWin doesn't
+show the keys for that request. The keyboard then takes the focus with an invisible
+field, which makes KWin show them, and gives the focus back when the keys close.
 
-KWin starts and stops the Keyboard, and the Keyboard exits with the compositor
-that started it. When the session ends it hands the bottom of the screen back,
-waiting no more than a second for an answer, and is gone within three seconds,
-so it never delays a sign-out. If KWin crashes, the Keyboard exits with it
-rather than reconnecting. The KWin that comes back starts its own Keyboard, so
-only one ever holds the tray entry and the bottom of the screen.
+### A request that KWin drops
+
+KWin 6.8.1 ignores an application's request for the keys if it arrives just before
+the field counts as active, which is when Qt sends it. So 150 ms after a field
+becomes active, the keyboard checks whether the keys are showing. If they aren't, and
+KWin would show them for the last touch, it asks KWin directly (`showKeysForField` in
+`src/keysrequest.h`). If KWin did show them for that field, the keyboard doesn't ask
+again, so keys that an application or Kadunce closed stay closed.
+
+### Kadunce
+
+Kadunce, the card workspace, moves the window you're typing in to make room for the
+keys. They use the D-Bus interface `co.goodinput.Kadunce`:
+
+| Message | From | When |
+| --- | --- | --- |
+| `keyboardHeading` | The keyboard | Before the keys move, and when you tap Hide. It says where the keys will stop and when. Kadunce moves the window with them and resizes it once, at the end |
+| `raiseKeyboard` | The keyboard | When you ask for the keys, from the tray entry or trackpad mode. Kadunce keeps the keys closed when nobody asked for them, so this tells it that you did |
+| `keysSentAway` | Kadunce | When the window you typed in was put away or closed, and the next one didn't ask for the keys. The keyboard closes them as Hide does, and the dock returns after them |
+
+Without Kadunce, the keyboard asks KWin for the keys directly.
+
+### Starting and stopping
+
+KWin starts and stops the keyboard. The keyboard exits with the KWin that started it:
+
+- **You sign out:** the keyboard gives back the bottom of the screen, waits at most
+  one second for an answer, and has exited within three seconds.
+- **KWin crashes:** the keyboard exits too and doesn't reconnect. The new KWin starts
+  its own keyboard, so there is only ever one.
 
 ### The bottom of the screen
 
-The region follows keys on screen, not requests for them. While keys are shown,
-the Keyboard asks the Bottom Surface for the region, and the surface decides
-what giving it up means. Keys standing on a display other than the one the
-surface presents on ask nothing of it and do not wait for it: the dock stays
-where it is. The region goes back once the keys have gone. When the
-compositor hides the keys, the region waits as long as the keys do before it
-goes back (150 ms, or up to 1.65 s after the Tette Dot), so a field handing over
-to the next one never brings the dock back in between. Keys the compositor hid
-that are still sliding out keep the region until they are out of sight, and it
-goes back 150 ms after that, never more than 1.5 s later. A
-surface that refuses, or is slow to answer, still holds the region, and the
-Keyboard leaves every panel alone. Only where no Bottom Surface is on the bus at
-all do Plasma's bottom panels autohide while the keys are up and return to their
-previous hiding mode afterwards. Those modes are kept on disk before any panel
-changes, so a Keyboard that crashed or was killed with the keys up puts them
-back the next time it starts. None of this waits for the surface or the shell to
-answer, so a busy desktop never holds up the keys. `bottomsurfacecoordinator`
-implements this whole boundary. It finds the surface on the session bus as
-`co.goodinput.BottomSurface`, asks for the region with `yieldRegion`, gives it
-back with `releaseRegion`, and follows `dockExtentChanged` so the keys rise only
-once the band has given up its room. The surface's side is the Bottom Surface
-contract in the `shuffle` repository. The Keyboard puts nothing of its own on
-the surface's band, so windows stop at the band.
+On Shuffle, a dock called the Bottom Surface usually sits at the bottom of the
+screen. The keyboard asks it to move before the keys rise, and tells it when they've
+gone. `bottomsurfacecoordinator` in `src/` does this, over the session bus name and
+interface `co.goodinput.BottomSurface`:
 
-## Engineering constraints
+1. When KWin shows the keys, the keyboard calls `yieldRegion`.
+2. It follows `dockExtentChanged`, and the keys rise once the dock has given up its
+   space. If that takes more than 450 ms, they rise anyway.
+3. When the keys are out of sight, it calls `releaseRegion`.
 
-- Build on the chosen foundation: the Keyboard's own layout and gestures over
-  Qt Virtual Keyboard, Plasma Keyboard's input-method client and KWin's
-  text-input delivery. Build no input engine unless mature system
-  infrastructure cannot meet this contract.
-- Verify Qt/KDE, GTK, browsers, Chromium/Electron and terminals.
-- Treat as blockers: dropped characters, wrong keymaps, focus loss, meaningful
-  latency, unreliable show and hide, or a keyboard that moves or resizes any
-  window other than the one Kadunce moves to make room.
-- Keep pointer, editing, keyboard and system gestures in explicit,
-  non-overlapping ownership.
-- Support lock and sign-in surfaces only where the system API permits safe
-  integration.
+It asks only when keys are on screen. A request for keys isn't enough, because KWin
+can turn it down.
+
+The dock mustn't come back too early, so `releaseRegion` waits:
+
+| Case | Wait |
+| --- | --- |
+| The keys closed | 150 ms, in case the next field opens them again |
+| You tapped the Tette Dot | Up to 1.65 s |
+| KWin hid the keys while they were still sliding out | Until they're out of sight and 150 ms more. It waits at most 1.5 s for them |
+
+Other cases:
+
+- **The keys are on another display.** The dock stays where it is, and the keys don't
+  wait for it.
+- **The dock refuses or is slow to answer.** The keyboard leaves every panel alone.
+- **There is no Bottom Surface.** Plasma's bottom panels are set to autohide while the
+  keys are up. They get their own setting back as soon as the keys have gone.
+- **The keyboard crashes or is killed while the keys are up.** It saves the panels'
+  settings to disk before it changes any, and puts them back the next time it starts.
+
+While you use the desktop, the keyboard never stops to wait for an answer from the
+dock or the panels, so a busy desktop doesn't delay typing. It puts nothing in the
+dock's space. The dock's side is in the `shuffle` repository, in
+`docs/BOTTOM-SURFACE-CONTRACT.md`.
+
+## Rules for changes
+
+- Build on Qt Virtual Keyboard, Plasma Keyboard's input-method client and KWin's text
+  input. Don't write an input engine unless those can't do what this page asks.
+- Test in Qt and KDE applications, GTK, browsers, Chromium or Electron, and terminals.
+- Don't release with any of these: lost characters, wrong characters, lost focus,
+  noticeable delay, keys that don't reliably open and close, or a keyboard that moves
+  or resizes any window except the one Kadunce moves to make room.
+- One touch never does two things. Pointer, editing, typing and system gestures each
+  have their own.
+- Support the lock and sign-in screens only where the system offers a safe way to.
 
 ## Not yet included
 
-The Keyboard does not implement autocorrect, prediction, swipe typing,
-dictation, custom dictionaries, AI writing, a multilingual IME or emoji
-infrastructure. The emoji panel only commits the characters it shows; it has no
-search, no skin tones beyond what each character carries, and no font of its
-own. Mature system capability may be integrated where it does not compromise
-input reliability.
+- Autocorrect or word suggestions
+- Swipe typing
+- Dictation
+- Custom dictionaries or AI writing
+- Languages other than English, or input methods such as those for Chinese
+- Emoji search, a choice of skin tones, or an emoji font
 
-The layout leaves room for later work. Predictions take the card's
-top strip. Dictation takes the Emoji key's place, and the emoji panel moves
-behind it.
+One of these can come from software the system already has, if typing stays reliable.
 
-## Acceptance
-
-A supported touch device types quickly without loss or wrong mapping, with
-two thumbs overlapping. It moves the text cursor from the space bar and deletes
-by scrub, enters and leaves the precision surface without focus loss, points
-and edits reliably, and returns immediately to typing. The pass is
-[`PHYSICAL_ACCEPTANCE.md`](PHYSICAL_ACCEPTANCE.md).
+There is room for two of them: word suggestions would go in the clear strip above the
+keys, and dictation would take the Emoji key's place, with the emoji behind it.

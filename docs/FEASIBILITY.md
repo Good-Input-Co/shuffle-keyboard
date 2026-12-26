@@ -1,111 +1,101 @@
-# Why the Keyboard is built this way
+# Why the keyboard is built this way
 
-## The base
+Why we forked Plasma Keyboard, how we tested that no key is lost, how we chose the
+key spacing, and which KWin and Qt behavior we rely on.
 
-The smallest reliable path from a touched key to arbitrary desktop software is:
+## The path from a key to an application
 
-1. The Keyboard's QML key calls `QVirtualKeyboardInputEngine::virtualKeyClick`.
-2. Qt Virtual Keyboard produces the committed text or key event.
-3. Plasma Keyboard's input-method-v1 client forwards it to KWin.
-4. KWin delivers it through the target application's supported text-input
-   protocol, with its compositor key-event fallback for applications without
-   a compatible text-input path.
+1. You touch a key. The keyboard's QML calls
+   `QVirtualKeyboardInputEngine::virtualKeyClick`.
+2. Qt Virtual Keyboard produces the text or key event.
+3. Plasma Keyboard's client for the `input-method-v1` protocol passes it to KWin.
+4. KWin delivers it through the text-input protocol the application supports. If the
+   application has none, KWin sends key events.
 
-Qt Virtual Keyboard keeps locale, layout and input-engine behavior, and KWin
-keeps application compatibility and the active system keymap. The Keyboard is
-the layout and gestures on top of them.
+A key with Ctrl or Alt skips steps 1 and 2. So does Shift with Go, Tab, the space
+bar, Esc, Delete or an arrow. The client sends KWin a key press with its modifiers.
 
-## Alternatives evaluated
+We use Qt Virtual Keyboard only as an input engine. Its panel is one invisible pixel,
+and the keys on screen are drawn by this fork. KWin handles application compatibility
+and the active keymap.
 
-- **Qt Virtual Keyboard alone:** mature input engine, but it is loaded by each
-  Qt application on its own, so it cannot be system input for arbitrary
-  applications.
-- **Plasma Keyboard plus KWin:** selected. It is the Plasma-native privileged
-  input-method path and already bridges Qt, GTK, browser, and fallback clients.
-- **Fcitx5:** mature and a good fit for conventional multilingual IME work,
-  but it has none of the touch and precision surfaces this Keyboard needs.
-  Building on it would add another layer between the keys and KWin without
-  improving delivery on Plasma, the only desktop the Keyboard targets.
-- **Synthetic per-application input:** rejected. It is less reliable under
-  Wayland and would duplicate work the compositor already does.
+## What we chose from
 
-Precision pointer events go through KWin's fake-input protocol, with the
-desktop's RemoteDesktop portal as the fallback where KWin does not offer it
-(`KEYBOARD-CONTRACT.md`). The compositor or the portal moves the pointer;
-the Keyboard only recognizes gestures.
+| Option | Verdict | Why |
+| --- | --- | --- |
+| Plasma Keyboard with KWin | Chosen | It's Plasma's own way to type into any application, and it already works with Qt, GTK, browsers and applications without text-input support |
+| Qt Virtual Keyboard alone | No | A good input engine, but each Qt application loads its own copy, so it can't type into the others |
+| Fcitx5 | No | Good for typing in many languages, but it has no touch layout or trackpad. It would add a layer between the keys and KWin and deliver nothing better on Plasma, the only desktop we support |
+| Sending made-up input to each application | No | Less reliable on Wayland, and it repeats what KWin already does |
 
-## Delivery evidence
+The trackpad moves the pointer through KWin's fake-input protocol, or the desktop's
+RemoteDesktop portal if KWin doesn't offer it
+([KEYBOARD-CONTRACT.md](KEYBOARD-CONTRACT.md) § Trackpad mode). The keyboard only
+recognizes the gestures. KWin or the portal moves the pointer.
 
-All application tests ran in an isolated virtual KWin Wayland session, not in
-the developer's active desktop. The stress payload was delivered at 1 ms key
-intervals and compared byte-for-byte.
+## Delivery tests
 
-| Target | Result |
+We sent text with 1 ms between keys, in a separate virtual KWin session, and compared
+the result byte for byte.
+
+| Application | Result |
 | --- | --- |
-| Qt / KDE line edit | 1,080 characters exact |
-| GTK 4 entry | 1,080 characters exact |
-| Firefox, native Wayland | 1,080 characters exact |
-| Chromium, native Wayland | 1,080 characters exact |
-| Electron 42, native Wayland | 1,080 characters exact |
-| Konsole | line plus Enter exact |
+| Qt and KDE text field | All 1,080 characters correct |
+| GTK 4 text field | All 1,080 characters correct |
+| Firefox, native Wayland | All 1,080 characters correct |
+| Chromium, native Wayland | All 1,080 characters correct |
+| Electron 42, native Wayland | All 1,080 characters correct |
+| Konsole | A line and Enter, correct |
 
-With the Keyboard's own layout in place, a 1,032-character mixed-case, number
-and punctuation payload was repeated against Qt and GTK with no loss,
-duplication, reordering, or mapping errors.
+We repeated the test in Qt and GTK with this keyboard's own layout and 1,032
+characters of mixed case, numbers and punctuation. Nothing was lost, doubled, out of
+order or wrong.
 
-A separate test exercised the compositor-keymap shortcut path with this stateful
-sequence: type `abc`, Select All, Copy, Cut, Paste, Undo, Redo, then type
-`DONE`. Qt, GTK, and Chromium each produced exactly `abcDONE`.
+For shortcuts, we typed `abc`, then Select All, Copy, Cut, Paste, Undo and Redo, then
+`DONE`. Qt, GTK and Chromium each ended with exactly `abcDONE`.
 
 ## Row geometry
 
-The fixed pitch and the Q/A/Z stagger (`KEYBOARD-CONTRACT.md` § Layout) came
-from an on-device comparison against a conventional four-row iPad layout built
-on this keyboard's exact delivery path. It found essentially no misses on the
-fixed pitch. Because both keyboards shared that path, the earlier miss pattern
-came from row geometry rather than input delivery, and the Keyboard adopted the
-same pitch and stagger. The comparison keyboard has since been removed.
+[KEYBOARD-CONTRACT.md](KEYBOARD-CONTRACT.md) § Layout gives the key spacing and how
+far each row is offset. Two tests on a tablet chose them.
 
-The comparison settled the pitch and the steps between rows: the home row a
-quarter unit right of the top row, the bottom row a further half.
+**Spacing and offsets.** We compared our first layout with an ordinary four-row iPad
+layout that sent its keys the same way. The iPad layout had almost no missed keys, so
+the misses came from the layout and not from delivery. We took its spacing and its
+offsets: the home row starts a quarter unit right of the top row, and the bottom row
+another half unit.
 
-Where the block sits was settled on 1 October 2026 by a typing test on the
-device: two thumbs, the same kind of sentence on each layout in alternating
-order, and every touch recorded against the key it was meant for. A 16-unit
-block carrying a ThinkPad's punctuation right of the letters put the gap
-between the hands well left of the card's centre. Moved to where the thumbs
-landed, it still hit the wrong key on 6.4% of aimed touches against 2.6% on
-the original twelve-and-a-half-unit footprint, and on 9% against 1% for the
-right thumb: with marks right of the letters, the letters cannot sit where the
-right thumb lands. The original footprint keeps both steps, puts the gap
-between the hands at the card's centre, and carries the marks on flicks and
-the symbols layer.
+**Width.** We tried a wider layout, 16 units across, with punctuation to the right of
+the letters. Two thumbs typed the same kind of sentence on each layout in turn, and we
+compared every touch with the key it was meant for.
+
+| Layout | Wrong keys, all touches | Wrong keys, right thumb |
+| --- | --- | --- |
+| 12.5 units (in use) | 2.6% | 1% |
+| 16 units | 6.4% | 9% |
+
+The punctuation pushed the letters away from where the right thumb lands, even after
+we moved the block to suit the thumbs. The 12.5-unit layout has its middle at the
+card's center, so punctuation is on flicks and the symbols layer.
 
 ## What KWin does that it does not promise
 
-Three things the Keyboard does depend on how KWin and Qt behave today, not on
-anything either promises, and a minor release of either can change them without
-notice. Each has a test session of its own that checks it against a real KWin,
-run on every change against the released Plasma and every night against the next
-one (Arch's kde-unstable). The next KWin no longer composites without a GPU, and
-hosted runners have none. Until the nightly lane gets one, it reports those
-sessions as skipped rather than passed, and a change in the next KWin shows up
-first on a real device. When the focus or the cold start stops working, the
-Keyboard also logs a line that starts `KWin dependency:`. The Keyboard cannot
-see where KWin placed the keys, so only the seat session catches that one.
+We rely on some things that KWin and Qt do today but don't guarantee. A minor release
+of either could change them. The first three have a test that runs against a real KWin.
+[README.md](README.md) says when the tests run.
 
-| Dependency | What breaks if it changes | Proved by |
+| What we rely on | What breaks if it changes | Tested by |
 | --- | --- | --- |
-| KWin places an input panel again only when its committed input region changes, so the Keyboard shortens its region by a pixel for one frame to be placed again once a dock has given up its room (`InputPanelWindow::refreshInteractiveRegion`). | The keys sit a band's height above the screen's bottom edge. | `tests/verify-seat.sh` |
-| Qt's private `QWaylandDisplay` takes the keys' window out of its focus and puts it back, so a raise from the tray entry still types (`InputPanelWindow::reclaimFocus`). | Keys raised from the tray entry type nothing. | `tests/verify-raise.sh` |
-| Straight after signing in a raise shows nothing until a field has asked, and a field on a one-pixel overlay layer surface does ask (`ColdStartHold.qml`). | A tap on the tray entry straight after signing in shows no keys. | `tests/verify-raise.sh` |
+| KWin places the keyboard again only when its input region changes. After a dock gives up its space, we make the region one pixel shorter for one frame (`InputPanelWindow::refreshInteractiveRegion`) | The keys stay a dock's height above the bottom of the screen | `tests/verify-seat.sh` |
+| Qt's private `QWaylandDisplay` lets us take the keys' window out of its focus and put it back (`InputPanelWindow::reclaimFocus`) | Keys opened from the tray entry type nothing | `tests/verify-raise.sh` |
+| Straight after signing in, KWin shows the keys only when a field asks. A field on a one-pixel overlay window counts (`ColdStartHold.qml`) | Tapping the tray entry right after signing in shows no keys | `tests/verify-raise.sh` |
+| Qt's private `QWaylandSurface::screensChanged` signal tells us when the keys touch a second display (`InputPanelWindow::followSurface`) | The keys may keep the wrong width after displays change | No test of its own |
+| KWin's `willShowOnActive` and `forceActivate` calls let us repeat a request that KWin 6.8.1 dropped (`src/keysrequest.h`) | Tapping some text fields shows no keys | No test of its own |
 
-The way out of all three is upstream: a way for an input method to be placed
-again, and to show itself without a text field, in KWin, and dropping the
-private Qt call once Qt offers a public one.
+If the focus or the start after signing in stops working, the keyboard logs a line
+that starts with `KWin dependency:`. It can't see where KWin placed the keys, so only
+`tests/verify-seat.sh` catches the first one.
 
-## Physical acceptance
-
-Automated tests cannot establish finger comfort, pointer feel, portal-consent
-ergonomics or real panel motion. [`PHYSICAL_ACCEPTANCE.md`](PHYSICAL_ACCEPTANCE.md)
-is that pass, on the supported 10–13 inch device, before release.
+The lasting fix is in KWin and Qt. KWin would need a way for a keyboard to be placed
+again and to show without a text field. Qt would need public versions of the private
+calls.

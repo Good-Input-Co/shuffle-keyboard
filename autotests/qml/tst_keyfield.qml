@@ -579,8 +579,8 @@ Item {
 
         // Nothing is read for a while, then the look at the fingers comes
         // before what they did meanwhile.
-        function stall() {
-            const until = Date.now() + 600;
+        function stall(ms) {
+            const until = Date.now() + (ms || 600);
             while (Date.now() < until) {}
             field.tick();
         }
@@ -639,9 +639,24 @@ Item {
             field.tick();
             const before = sent.count;
             stall();
-            compare(sent.count, before);
+            verify(sent.count <= before + 1, before + " became " + sent.count);
+            const after = sent.count;
             touchEvent(field).release(0, field, del.x, del.y).commit();
-            compare(sent.count, before);
+            compare(sent.count, after);
+        }
+
+        // Every look at the fingers comes late: holds take longer, and work.
+        function test_holds_work_on_a_slow_pc() {
+            const c = centre(find("char", "e")), del = centre(find("delete"));
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            for (let i = 0; i < 6; ++i) stall(130);
+            verify(field.accentPopup !== null);
+            touchEvent(field).release(0, field, c.x, c.y).commit();
+            sent.clear();
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            for (let i = 0; i < 9; ++i) stall(130);
+            touchEvent(field).release(0, field, del.x, del.y).commit();
+            verify(sent.count >= 3, "repeated " + sent.count);
         }
     }
 }

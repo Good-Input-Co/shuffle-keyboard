@@ -346,7 +346,8 @@ Item {
 
     // Time nobody watched is not time held. After a stall the finger may have
     // lifted already, with that still to be read, and a short tap must not
-    // become an accent, a caret or a run of deletes.
+    // become an accent, a caret or a run of deletes. One long frame's worth
+    // still counts, so holds work on a PC too slow to look more often.
     property real lastWatched: 0
     function watch() {
         const now = Date.now();
@@ -354,8 +355,8 @@ Item {
         lastWatched = now;
         if (gap > longestFrame) {
             for (const id in touches) {
-                touches[id].t0 += gap;
-                touches[id].nextRepeat += gap;
+                touches[id].t0 += gap - longestFrame;
+                touches[id].nextRepeat = Math.max(touches[id].nextRepeat, now);
             }
         }
         return now;

@@ -574,5 +574,74 @@ Item {
             verify(sent.count >= 3, "repeated " + sent.count);
             verify(keysSent().every(k => k[0] === Qt.Key_Backspace));
         }
+
+        // ---- Stalls ----
+
+        // Nothing is read for a while, then the look at the fingers comes
+        // before what they did meanwhile.
+        function stall() {
+            const until = Date.now() + 600;
+            while (Date.now() < until) {}
+            field.tick();
+        }
+
+        function test_a_tap_in_a_stall_is_a_tap_data() {
+            return [
+                { tag: "accents", key: find("char", "e"), sends: [[Qt.Key_E, 0]] },
+                { tag: "caret", key: find("space"), sends: [[Qt.Key_Space, 0]] },
+                { tag: "deletes", key: find("delete"), sends: [[Qt.Key_Backspace, 0]] }
+            ];
+        }
+        function test_a_tap_in_a_stall_is_a_tap(data) {
+            const c = centre(data.key);
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            wait(40);
+            stall();
+            verify(field.accentPopup === null);
+            verify(!field.caretMoving);
+            touchEvent(field).release(0, field, c.x, c.y).commit();
+            compare(keysSent(), data.sends);
+        }
+
+        function test_a_stall_before_the_tap_changes_nothing() {
+            stall();
+            tapChar("e");
+            compare(texts(), ["e"]);
+        }
+
+        function test_a_hold_goes_on_after_a_stall() {
+            const c = centre(find("char", "e"));
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            wait(40);
+            stall();
+            tryVerify(() => field.accentPopup !== null, 1500);
+            touchEvent(field).release(0, field, c.x, c.y).commit();
+        }
+
+        // A second finger that lands as the stall ends still holds from then.
+        function test_a_finger_landing_after_a_stall_can_hold() {
+            const ctrl = centre(find("ctrl")), c = centre(find("char", "e"));
+            touchEvent(field).press(0, field, ctrl.x, ctrl.y).commit();
+            wait(40);
+            const until = Date.now() + 1200;
+            while (Date.now() < until) {}
+            touchEvent(field).stationary(0).press(1, field, c.x, c.y).commit();
+            wait(field.accentHold + 200);
+            verify(field.accentPopup !== null);
+            touchEvent(field).stationary(0).release(1, field, c.x, c.y).commit();
+            touchEvent(field).release(0, field, ctrl.x, ctrl.y).commit();
+        }
+
+        function test_deletes_do_not_run_on_through_a_stall() {
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            tryVerify(() => sent.count >= 3, 2000);
+            field.tick();
+            const before = sent.count;
+            stall();
+            compare(sent.count, before);
+            touchEvent(field).release(0, field, del.x, del.y).commit();
+            compare(sent.count, before);
+        }
     }
 }

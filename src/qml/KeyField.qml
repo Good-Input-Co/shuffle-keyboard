@@ -60,6 +60,8 @@ Item {
     readonly property int accentHold: 460
     readonly property int deleteHold: 480
     readonly property int arrowHold: 430
+    // Between two looks at the fingers; anything longer is a stall.
+    readonly property int longestFrame: 100
 
     // Each mark's ANSI shift, typed by Shift and by a flick down.
     readonly property var ansiShift: ({
@@ -342,7 +344,25 @@ Item {
         return Math.min(1, state.dy / flickDistance);
     }
 
+    // Time nobody watched is not time held. After a stall the finger may have
+    // lifted already, with that still to be read, and a short tap must not
+    // become an accent, a caret or a run of deletes.
+    property real lastWatched: 0
+    function watch() {
+        const now = Date.now();
+        const gap = now - lastWatched;
+        lastWatched = now;
+        if (gap > longestFrame) {
+            for (const id in touches) {
+                touches[id].t0 += gap;
+                touches[id].nextRepeat += gap;
+            }
+        }
+        return now;
+    }
+
     function press(point) {
+        const now = watch();
         // A finger landing types whatever character another is still on, so
         // overlapping thumbs keep their order.
         for (const id in touches) {
@@ -356,7 +376,7 @@ Item {
         }
         const key = keyAt(point.x, point.y);
         const state = { key: key, x0: point.x, y0: point.y, lx: point.x, ly: point.y, dx: 0, dy: 0,
-                        t0: Date.now(), cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
+                        landed: now, t0: now, cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
                         repeating: false, nextRepeat: 0, repeats: 0, popup: false, done: !key };
         if (key && key.kind === "space" && point.x >= markRect.x) state.done = true;
         touches[point.pointId] = state;
@@ -431,7 +451,7 @@ Item {
             return;
         }
         if (key.kind === "delete" && state.scrub) {
-            const quick = Date.now() - state.t0 < 240 && state.dx < -wordFlick;
+            const quick = Date.now() - state.landed < 240 && state.dx < -wordFlick;
             if (quick) {
                 collapseMarks();
                 deleteWord();
@@ -465,7 +485,7 @@ Item {
 
     // Time-held behaviour, read every frame while a finger is down.
     function tick() {
-        const now = Date.now();
+        const now = watch();
         for (const id in touches) {
             const state = touches[id];
             if (state.done) continue;

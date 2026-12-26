@@ -73,3 +73,26 @@ msgstr "Tekst uitbreiden"
 #: qml/LanguagePopup.qml:116
 msgid "Settings"
 msgstr "Instellingen"
+
+# The next ones are Shuffle's, made by machine and not yet read by a
+# native speaker.
+#, kde-format
+msgctxt "@title the on-screen keys' entry in the system tray"
+msgid "Keyboard"
+msgstr "Toetsenbord"
+
+#, kde-format
+msgid "Shuffle Keyboard"
+msgstr "Shuffle Keyboard"
+
+#, kde-format
+msgid "Touch keyboard and precision surface for Plasma"
+msgstr "Schermtoetsenbord en precisievlak voor Plasma"
+
+#, kde-format
+msgid "Copyright 2024 Plasma Keyboard contributors; 2026 Shuffle Project"
+msgstr "Copyright 2024 bijdragers aan Plasma Keyboard; 2026 Shuffle Project"
+
+#, kde-format
+msgid "Put the keyboard away"
+msgstr "Toetsenbord wegbergen"

@@ -4,6 +4,16 @@
 [Desktop Entry]
 Name=Shuffle Keyboard
 Comment=Touch keyboard and precision surface for Plasma
+Comment[de]=Bildschirmtastatur und Präzisionsfläche für Plasma
+Comment[es]=Teclado táctil y superficie de precisión para Plasma
+Comment[fr]=Clavier tactile et surface de précision pour Plasma
+Comment[it]=Tastiera a sfioramento e superficie di precisione per Plasma
+Comment[ja]=Plasma用のタッチキーボードと精密操作パッド
+Comment[ko]=Plasma용 터치 키보드와 정밀 조작판
+Comment[nl]=Schermtoetsenbord en precisievlak voor Plasma
+Comment[pl]=Klawiatura dotykowa i powierzchnia precyzyjna dla Plasma
+Comment[pt_BR]=Teclado de toque e superfície de precisão para o Plasma
+Comment[zh_CN]=适用于 Plasma 的触摸键盘和精确控制面板
 Exec=@KDE_INSTALL_FULL_BINDIR@/shuffle-keyboard
 Type=Application
 X-KDE-Wayland-VirtualKeyboard=true

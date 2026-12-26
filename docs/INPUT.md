@@ -62,6 +62,7 @@ installed, its Control Center can show the same entry.
 | Tap Ctrl, then C, X, V or Z | Copy, cut, paste or undo, as the application defines them. Keys reach the application being typed into, not the desktop's own shortcuts. Any other key makes its own chord, and Shift and Alt combine the same way, so Ctrl, Shift, C copies in a terminal and Ctrl, Shift, Z redoes. |
 | Tap Shift, then Go, Tab or the space bar | Shift+Enter, Shift+Tab or Shift+Space, as the application defines them: in most chat boxes a new line without sending, and the previous field. |
 | Tap the Tette Dot | Whatever the bare Meta key opens in Plasma. |
+| Press a key with a screen reader | Does what a tap does. Keys drawn as a sign go by name, and Shift, Ctrl and Alt say whether they are on. |
 
 ### Flicks
 

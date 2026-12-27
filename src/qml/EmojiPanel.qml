@@ -41,10 +41,12 @@ Item {
         return 0;
     }
     property int currentCategory: 0
+    // No room for the names: each category goes by its first emoji.
+    readonly property bool tight: width < 640
 
     Row {
         id: tabs
-        height: Math.round(root.height * 0.18)
+        height: Math.round(root.height * (root.tight ? 0.24 : 0.18))
         spacing: 6
 
         Repeater {
@@ -54,7 +56,7 @@ Item {
                 id: tab
                 required property var modelData
                 required property int index
-                width: label.implicitWidth + 32
+                width: root.tight ? (root.width - tabs.spacing * (root.categories.length - 1)) / root.categories.length : label.implicitWidth + 32
                 height: tabs.height
                 radius: 10
                 color: "transparent"
@@ -72,7 +74,7 @@ Item {
                 Text {
                     id: label
                     anchors.centerIn: parent
-                    text: tab.modelData[0]
+                    text: root.tight ? String.fromCodePoint(tab.modelData[1].codePointAt(0)) : tab.modelData[0]
                     color: root.colours.ink
                     opacity: root.currentCategory === tab.index ? 0.9 : 0.55
                     font.pixelSize: Math.max(12, Math.min(tabs.height * 0.42, 18))

@@ -81,8 +81,11 @@ next. The layout, the gestures and every key's meaning are the same.
   beneath shows through a little, with the card fainter between them.
 - While that work is scrolled, only the keys' outlines show.
 - Their size is the person's, from keys of 11 mm to ones that fill the
-  display's width, or of 21 mm where that is less. A double tap on the strip
-  changes between the smallest and full.
+  display's width, or of 21 mm where that is less. Pulled in further they
+  change to a phone's layout, ten keys across, so no key gets too small to hit;
+  pulled out they change back. A double tap on the strip does the same. In it
+  Esc, Tab, Ctrl and Alt wait behind `123`; a Ctrl or Alt tapped there brings
+  the letters back and shows where `123` was, until its letter comes.
 - Place and size are kept for each display, and hold when its scale changes.
   They never leave the display.
 - They step aside so the line being typed on shows, and come back to their

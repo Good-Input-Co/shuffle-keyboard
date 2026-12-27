@@ -103,11 +103,45 @@ Item {
         }
 
         function test_aCornerPulledOutwardMakesThemBigger() {
-            verify(tablet.pulled(50, 60, 0, false) > 50);
-            verify(tablet.pulled(50, -60, 0, true) > 50);
-            verify(tablet.pulled(50, -60, 0, false) < 50);
-            compare(tablet.pulled(50, 9000, 0, false), tablet.largestKey);
-            compare(tablet.pulled(50, -9000, 0, false), tablet.smallestKey);
+            const from = tablet.card(60, false);
+            fuzzyCompare(tablet.pulled(from, 0, 0, false, false).key, 60, 0.01);
+            verify(tablet.pulled(from, 60, 0, false, false).key > 60);
+            verify(tablet.pulled(from, -60, 0, true, false).key > 60);
+            verify(tablet.pulled(from, -60, 0, false, false).key < 60);
+            fuzzyCompare(tablet.pulled(from, 9000, 0, false, false).key, tablet.largestKey, 0.01);
+        }
+
+        // Pulled in past the smallest, the wide keys give way to a phone's,
+        // and a hand that rests on the border doesn't turn them back.
+        function test_pulledInTheyBecomeAPhones_data() {
+            return [{ tag: "tablet", place: tablet }, { tag: "monitor", place: monitor }];
+        }
+        function test_pulledInTheyBecomeAPhones(data) {
+            const place = data.place, from = place.card(place.smallestKey, false);
+            let phone = false, turned = 0;
+            for (let dx = 0; dx > -1200; dx -= 5) {
+                const to = place.pulled(from, dx, 0, false, phone);
+                if (to.phone !== phone) {
+                    ++turned;
+                    verify(place.pulled(from, dx + 20, 0, false, true).phone);
+                }
+                phone = to.phone;
+                if (!phone) compare(to.key, place.smallestKey);
+            }
+            verify(phone);
+            compare(turned, 1);
+            for (let dx = -1200; dx <= 0; dx += 5) phone = place.pulled(from, dx, 0, false, phone).phone;
+            verify(!phone);
+        }
+        function test_aPhonesKeysAreBigEnoughAndKept() {
+            const card = tablet.card(tablet.phoneKey, true);
+            verify((card.unit + card.gap) / tablet.density >= 8 && card.key / tablet.density >= 8);
+            verify(card.width < tablet.card(tablet.smallestKey, false).width * 0.7);
+            const back = tablet.fromKept(JSON.parse(JSON.stringify(tablet.kept(200, 150, card))));
+            verify(back.phone);
+            fuzzyCompare(back.key, card.key, 0.1);
+            fuzzyCompare(back.x, 200, 0.5);
+            verify(!tablet.fromKept({ middle: 0.5, bottom: 0.9, keyMm: 9 }).phone);
         }
 
         // The corner across from the one pulled stands still until the pulled

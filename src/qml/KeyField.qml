@@ -36,6 +36,11 @@ Item {
     // window gives the theme's; a field on its own is drawn dark.
     property KeysPalette colours: KeysPalette {}
 
+    // A phone's layout, ten keys across, for floating keys too small for the
+    // full one: Esc, Tab, Ctrl and Alt wait behind 123, and the period carries
+    // the comma.
+    property bool phone: false
+
     // How floating keys are drawn (KeyCap.qml); docked ones keep the defaults.
     property real pane: 0
     property real paneLine: 0.19
@@ -69,7 +74,10 @@ Item {
     signal hideRequested()
     signal metaRequested()
 
-    readonly property real totalUnits: 12.5
+    readonly property real totalUnits: phone ? 10 : 12.5
+    // What a stroke is measured by: a phone's keys are narrow, and a finger's
+    // reach is not.
+    readonly property real stroke: phone ? rowHeight * 1.2 : unitWidth
     readonly property real unitPitch: unitWidth + keyGap
     readonly property real rowHeight: (height - keyGap * 3) / 4
     implicitWidth: totalUnits * unitPitch - keyGap
@@ -78,15 +86,15 @@ Item {
     // A flick down fires at nearly half a key's height, as its grey character
     // finishes growing, so a thumb rolling as it lifts types the key itself.
     readonly property real flickDistance: rowHeight * 0.45
-    readonly property real slideSlop: unitWidth * 0.1
+    readonly property real slideSlop: stroke * 0.1
     // A finger is still on its key until this far past the edge.
     readonly property real leaveSlop: unitWidth * 0.25
-    readonly property real caretSlide: unitWidth * 0.22
-    readonly property real caretStepX: unitWidth * 0.15
+    readonly property real caretSlide: stroke * 0.22
+    readonly property real caretStepX: stroke * 0.15
     readonly property real caretStepY: rowHeight * 0.42
-    readonly property real deleteStart: unitWidth * 0.13
-    readonly property real deleteStep: unitWidth * 0.18
-    readonly property real wordFlick: unitWidth * 0.33
+    readonly property real deleteStart: stroke * 0.13
+    readonly property real deleteStep: stroke * 0.18
+    readonly property real wordFlick: stroke * 0.33
     readonly property int caretHold: 320
     readonly property int accentHold: 460
     readonly property int deleteHold: 480
@@ -114,7 +122,41 @@ Item {
     // Rows as [kind, span] for the named keys, a string for a run of one-unit
     // character keys, and ["char", ch, span] for a wider character key.
     readonly property var bottomRow: [["ctrl", 1.5], ["alt", 1.5], ["space", 6.5], ["dot", 1.5], ["hide", 1.5]]
-    readonly property var rowsByLayer: ({
+    // "gap" leaves its span clear.
+    readonly property var rowsByLayer: phone ? phoneRows : wideRows
+    readonly property var phoneBottomRow: [["num", 1.5], ["dot", 1], ["space", 4], ".", ["enter", 1.5], ["hide", 1]]
+    readonly property var phoneRows: ({
+        letters: [
+            ["qwertyuiop"],
+            [["gap", 0.5], "asdfghjkl"],
+            [["shift", 1.5], "zxcvbnm", ["delete", 1.5]],
+            phoneBottomRow
+        ],
+        symbols: [
+            ["1234567890"],
+            ["-/:;()$&@\""],
+            [["emoji", 1.5], ".,?!'#%", ["delete", 1.5]],
+            [["num", 1.5], ["esc", 1.25], ["tab", 1.25], ["ctrl", 1.25], ["alt", 1.25], ["space", 2], ["enter", 1.5]]
+        ],
+        emoji: [[], [], [], phoneBottomRow]
+    })
+    // What its symbols type on a flick down: the marks it has no key for.
+    readonly property var phoneFlicks: ({
+        "-": "_", "/": "\\", ":": "^", ";": "=", "(": "[", ")": "]", "$": "€", "&": "|", "@": "~", "\"": "`",
+        ".": "…", ",": "<", "?": "{", "!": "}", "'": ">", "#": "*", "%": "+"
+    })
+    // The character a flick down on a key types, or nothing.
+    function flickOf(key) {
+        if (key.kind !== "char") return "";
+        if (activeLayer === "symbols") return (phone ? phoneFlicks : ansiShift)[key.ch] || "";
+        if (activeLayer !== "letters") return "";
+        return phone && key.ch === "." ? "," : flicks[key.ch] || "";
+    }
+    // Ctrl or Alt chosen behind 123 and waiting for its letter. The key says
+    // which, and lets go of it.
+    readonly property string waiting: !phone || activeLayer !== "letters" ? ""
+                                    : controlActive || controlLocked ? "Ctrl" : altActive || altLocked ? "Alt" : ""
+    readonly property var wideRows: ({
         letters: [
             [["num", 1], "qwertyuiop", ["delete", 1.5]],
             [["tab", 1.25], "asdfghjkl", ["enter", 2.25]],
@@ -155,6 +197,10 @@ Item {
                     continue;
                 }
                 const kind = item[0], span = item[1];
+                if (kind === "gap") {
+                    column += span;
+                    continue;
+                }
                 if (kind === "updown") {
                     // A ThinkPad's inverted T: ↑ over ↓ in one unit.
                     const half = (rowH - gap / 2) / 2;
@@ -186,7 +232,7 @@ Item {
     // latch covers. A touch that begins on it is the latch's, not a space.
     readonly property rect markRect: {
         const space = keyOfKind("space");
-        return space ? Qt.rect(space.x + space.w - space.h, space.y, space.h, space.h) : Qt.rect(0, 0, 0, 0);
+        return space && space.span > 2 ? Qt.rect(space.x + space.w - space.h, space.y, space.h, space.h) : Qt.rect(0, 0, 0, 0);
     }
 
     // The Hide key, which stays live over the trackpad while it is latched.
@@ -423,9 +469,20 @@ Item {
         case "enter": sendSpecial(Qt.Key_Return, "\n"); break;
         case "delete": deleteOne(); break;
         case "shift": tapShift(); break;
-        case "ctrl": tapControl(); break;
-        case "alt": tapAlt(); break;
+        case "ctrl":
+            tapControl();
+            if (phone && waitsForLetter()) activeLayer = "letters";
+            break;
+        case "alt":
+            tapAlt();
+            if (phone && waitsForLetter()) activeLayer = "letters";
+            break;
         case "num":
+            if (waiting !== "") {
+                releaseHolds();
+                clearOneShots();
+                break;
+            }
             activeLayer = activeLayer === "letters" ? "symbols" : "letters";
             clearOneShots();
             break;
@@ -434,6 +491,9 @@ Item {
         case "dot": metaRequested(); break;
         case "left": case "right": case "up": case "down": arrow(key.kind); break;
         }
+    }
+    function waitsForLetter() {
+        return controlActive || controlLocked || altActive || altLocked;
     }
     function commitEmoji(text) {
         keyRequested(keyCodeFor(text), text, Qt.NoModifier);
@@ -460,9 +520,7 @@ Item {
     function flickable(key) {
         // 123 sits where Esc does on a keyboard, and a flick down is Esc.
         if (key.kind === "num") return activeLayer === "letters" || activeLayer === "symbols";
-        if (activeLayer === "symbols") return key.kind === "char" && ansiShift[key.ch] !== undefined;
-        return activeLayer === "letters" && ((key.kind === "char" && flicks[key.ch] !== undefined)
-                                       || key.kind === "left" || key.kind === "right");
+        return flickOf(key) !== "" || (activeLayer === "letters" && (key.kind === "left" || key.kind === "right"));
     }
     // How far a flick has come, from 0 to 1. Only a move mostly downward
     // counts, so a slide sideways never grows the grey character.
@@ -588,7 +646,7 @@ Item {
                         landed: now, t0: now, cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
                         repeating: false, nextRepeat: 0, repeats: 0, popup: false, done: !key,
                         slid: false, off: false, fromShift: false, holding: "", layerBefore: "" };
-        if (key && key.kind === "space" && point.x >= markRect.x) state.done = true;
+        if (key && key.kind === "space" && markRect.width > 0 && point.x >= markRect.x) state.done = true;
         touches[point.pointId] = state;
         activeCount += 1;
         touchRevision += 1;
@@ -670,7 +728,7 @@ Item {
         }
         if (state.repeating) return;
         if (flickable(key) && flickProgress(state) >= 1) {
-            if (key.kind === "char") typeCharacter(activeLayer === "symbols" ? ansiShift[key.ch] : flicks[key.ch], true);
+            if (key.kind === "char") typeCharacter(flickOf(key), true);
             else if (key.kind === "num") sendSpecial(Qt.Key_Escape, "");
             else sendSpecial(key.kind === "left" ? Qt.Key_Home : Qt.Key_End, "");
             return;
@@ -794,7 +852,7 @@ Item {
     function showAccents(state) {
         const upper = shiftActive !== capsActive;
         const chars = Array.from(accents[state.key.ch]).map(c => upper ? c.toUpperCase() : c);
-        const cellWidth = unitWidth * 0.78, cellHeight = rowHeight * 0.8, pad = 6;
+        const cellWidth = stroke * 0.78, cellHeight = rowHeight * 0.8, pad = 6;
         const width = chars.length * cellWidth + pad * 2;
         const x = Math.max(0, Math.min(field.width - width, state.key.x + state.key.w / 2 - width / 2));
         // Wholly above the key held, so the finger on it never covers them.
@@ -832,7 +890,7 @@ Item {
         case "ctrl": return "Ctrl";
         case "alt": return "Alt";
         case "space": return "Space";
-        case "num": return activeLayer === "letters" ? "123" : "ABC";
+        case "num": return waiting !== "" ? waiting : activeLayer === "letters" ? "123" : "ABC";
         case "delete": return terminal && markCount > 0 ? String(markCount) : "";
         }
         return "";
@@ -849,7 +907,7 @@ Item {
         case "up": return qsTr("Up");
         case "down": return qsTr("Down");
         case "dot": return qsTr("Meta");
-        case "num": return activeLayer === "letters" ? qsTr("Numbers and symbols") : qsTr("Letters");
+        case "num": return waiting !== "" ? waiting : activeLayer === "letters" ? qsTr("Numbers and symbols") : qsTr("Letters");
         }
         switch (labelFor(key)) {
         case ".": return qsTr("Period");
@@ -870,10 +928,11 @@ Item {
         return "";
     }
     function secondaryFor(key) {
-        if (key.kind === "num") return activeLayer === "letters" || activeLayer === "symbols" ? "Esc" : "";
-        if (activeLayer === "symbols") return key.kind === "char" ? (ansiShift[key.ch] || "") : "";
+        if (key.kind === "num") return waiting !== "" || (phone && activeLayer !== "letters") ? ""
+                                      : activeLayer === "letters" || activeLayer === "symbols" ? "Esc" : "";
+        if (activeLayer === "symbols") return flickOf(key);
         if (activeLayer !== "letters") return "";
-        if (key.kind === "char") return flicks[key.ch] || "";
+        if (key.kind === "char") return flickOf(key);
         if (key.kind === "left") return "Home";
         if (key.kind === "right") return "End";
         return "";
@@ -895,6 +954,7 @@ Item {
             capLook: field.capLook
             onLight: field.onLight
             capStyle: field.capStyle
+            phone: field.phone
             labelStrength: field.labelStrength
             secondStrength: field.secondStrength
             resting: field.resting
@@ -915,7 +975,7 @@ Item {
             active: (modelData.kind === "shift" && field.shiftActive && !field.capsActive)
                     || (modelData.kind === "ctrl" && field.controlActive)
                     || (modelData.kind === "alt" && field.altActive)
-                    || (modelData.kind === "num" && field.activeLayer !== "letters")
+                    || (modelData.kind === "num" && (field.activeLayer !== "letters" || field.waiting !== ""))
             locked: (modelData.kind === "shift" && field.capsActive)
                     || (modelData.kind === "ctrl" && field.controlLocked)
                     || (modelData.kind === "alt" && field.altLocked)
@@ -934,7 +994,7 @@ Item {
 
             // The trackpad mark at the space bar's right end.
             Rectangle {
-                visible: cap.modelData.kind === "space" && !field.resting
+                visible: cap.modelData.kind === "space" && field.markRect.width > 0 && !field.resting
                 anchors.right: parent.right
                 anchors.rightMargin: (parent.height - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
@@ -984,7 +1044,7 @@ Item {
         y: 0
         width: field.width
         height: field.rowHeight * 3 + field.keyGap * 2
-        cellWidth: field.unitWidth * 0.8
+        cellWidth: field.stroke * 0.8
         colours: field.colours
         onPicked: text => field.commitEmoji(text)
     }

@@ -44,8 +44,8 @@ drawn at either end as well.
 | Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. The line rises twice to say so, the first three times the keys come up at most, until you do it. |
 | Drag floating keys by the strip | They go where you take them, as far as the display's edges. |
 | Let floating keys go at the bottom edge | They dock there. While you hold them there, the place they will take is marked. |
-| Drag either corner of floating keys | They grow and shrink, as far as the display has room; the bottom corner across from it stands still. |
-| Double-tap the strip of floating keys | Small, or back to full size. |
+| Drag either corner of floating keys | They grow and shrink, as far as the display has room; the bottom corner across from it stands still until the display's side is reached. Pulled in far enough they change to a phone's layout, and pulled out they change back. |
+| Double-tap the strip of floating keys | A phone's layout, or back to full size. |
 | Type on small floating keys | The letter shows again above your finger. |
 | Scroll the work beneath floating keys | Only their outlines show until it rests. |
 
@@ -102,6 +102,7 @@ height down. A move mostly sideways is not a flick.
 | Flick comma, period or slash down | Its ANSI shift: `<` `>` `?`. |
 | Flick a mark on the symbols layer down | Its ANSI shift: `_` `+` `{` `}` `\|` `:` `"` `~` `?`. |
 | Flick `123` down, or `ABC` on the symbols layer | Esc. A pending Ctrl, Alt or Shift goes with it, so Shift+Esc and Ctrl+Alt+Esc work as the application binds them. |
+| In a phone's layout, flick the period or a key behind `123` down | The small character on it: every mark the full layout types is there. |
 | Move down less than a full flick, then lift | The key's own character, as a tap, even if the finger has left the key's bottom edge. |
 
 A flick types its character unchanged, ignoring Shift, and a pending Shift stays

@@ -54,13 +54,12 @@ InputPanelWindow {
         // object's own, which is no window's and so always the first display.
         screenHeight: root.Screen.height
         pixelDensity: root.Screen.pixelDensity
-        totalUnits: keyField.totalUnits
     }
     readonly property real keyGap: floating ? floatCard.gap : sizing.keyGap
     readonly property real outerGap: floating ? floatCard.edge : sizing.outerGap
     readonly property real panelHeight: floating ? floatCard.height : sizing.panelHeight
     readonly property real rowHeight: floating ? floatCard.key : sizing.rowHeight
-    readonly property real keyUnitWidth: floating ? floatCard.key : sizing.keyUnitWidth
+    readonly property real keyUnitWidth: floating ? floatCard.unit : sizing.keyUnitWidth
     property int probeIndex: 0
     property int probeShortcutStep: 0
     property bool probeArmed: shuffleProbeDelay <= 0
@@ -101,9 +100,11 @@ InputPanelWindow {
     property real floatX: 0
     property real floatY: 0
     property real floatKey: 60
+    // In a phone's layout, which only floating keys have.
+    property bool floatPhone: false
     property var floatHome: null
     property string homeDisplay
-    readonly property var floatCard: place.card(floatKey)
+    readonly property var floatCard: place.card(floatKey, floatPhone)
     // How far they are in: 0 put away, 1 at rest.
     readonly property real presence: 1 - Math.max(0, Math.min(1, carry / panelHeight))
     // The line being typed on, once Kadunce has said, on the keys' display.
@@ -154,7 +155,7 @@ InputPanelWindow {
         }
     }
     function rememberPlace() {
-        root.floatHome = { x: root.floatX, y: root.floatY, key: root.floatKey };
+        root.floatHome = { x: root.floatX, y: root.floatY, key: root.floatKey, phone: root.floatPhone };
         const places = root.readPlaces();
         places[seat.output] = place.kept(root.floatX, root.floatY, root.floatCard);
         PlasmaKeyboardSettings.floatingPlaces = JSON.stringify(places);
@@ -173,11 +174,12 @@ InputPanelWindow {
         root.homeDisplay = seat.output + " " + seat.size.width + "x" + seat.size.height;
         floatMotion.stop();
         const left = place.fromKept(root.readPlaces()[seat.output]);
+        root.floatPhone = left ? left.phone : false;
         root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
         const at = left ? Qt.point(left.x, left.y) : place.first(root.floatCard);
         root.floatX = at.x;
         root.floatY = at.y;
-        root.floatHome = { x: at.x, y: at.y, key: root.floatKey };
+        root.floatHome = { x: at.x, y: at.y, key: root.floatKey, phone: root.floatPhone };
         root.traceSpot("at home at");
         root.stepAside(true);
     }
@@ -234,13 +236,14 @@ InputPanelWindow {
     }
     onScrollingChanged: if (!scrolling) scrollRest.stop()
 
-    // Small and back, about the card's foot.
+    // To a phone's layout and back, about the card's foot.
     function toggleSmall() {
-        const small = place.smallestKey;
-        const key = Math.abs(root.floatKey - small) < 4 ? place.keyForMm(look.fullKeyMm) : small;
-        const before = root.floatCard, after = place.card(key);
+        const phone = !root.floatPhone;
+        const key = phone ? place.phoneKey : place.keyForMm(look.fullKeyMm);
+        const before = root.floatCard, after = place.card(key, phone);
         const at = place.within(root.floatX + (before.width - after.width) / 2, root.floatY + before.height - after.height, after, true);
         floatMotion.stop();
+        root.floatPhone = phone;
         root.floatKey = key;
         root.floatX = at.x;
         root.floatY = at.y;
@@ -297,13 +300,16 @@ InputPanelWindow {
         // As they are seen: floating keys stand on whole pixels.
         const still = Math.round(hold.x) + (left ? hold.card.width : 0);
         const bottom = Math.round(hold.y) + hold.card.height;
-        const largest = Math.max(hold.key, place.largestAbove(bottom));
+        const above = place.largestAbove(bottom);
+        const largest = hold.card.phone ? above : Math.max(hold.key, above);
         if (!root.room) {
-            const card = place.card(largest);
+            const card = place.card(largest, false);
             root.room = { x: place.grownFrom(still, card.width, left), y: bottom - card.height, card: card };
         }
-        const key = Math.min(largest, place.pulled(hold.key, dx, dy, left));
-        const card = place.card(key);
+        const to = place.pulled(hold.card, dx, dy, left, root.floatPhone);
+        const key = to.phone ? to.key : Math.min(largest, to.key);
+        const card = place.card(key, to.phone);
+        root.floatPhone = to.phone;
         root.floatKey = key;
         root.floatX = place.grownFrom(still, card.width, left);
         root.floatY = bottom - card.height;
@@ -342,6 +348,7 @@ InputPanelWindow {
     function liftOff(hold, dx, dy) {
         if (PlasmaKeyboardSettings.liftHintsShown < look.liftHints) root.rememberHints(look.liftHints);
         const left = place.fromKept(root.readPlaces()[seat.output]);
+        root.floatPhone = left ? left.phone : false;
         root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
         hold.docked = false;
         hold.moved = true;
@@ -1114,6 +1121,15 @@ InputPanelWindow {
                 width: implicitWidth
                 unitWidth: root.keyUnitWidth
                 keyGap: root.keyGap
+                phone: root.floating && root.floatPhone
+                onPhoneChanged: if (visible) phoneChange.restart()
+                NumberAnimation on opacity {
+                    id: phoneChange
+                    running: false
+                    from: 0.15
+                    to: 1
+                    duration: root.timed(root.look.phoneChange)
+                }
                 terminal: thing.contentPurpose === 12
                 prose: thing.prose
                 catchesMisses: thing.sentences && PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
@@ -1122,7 +1138,7 @@ InputPanelWindow {
                     inputEngine.InputContext.commit(". ", -1, 1);
                     return true;
                 }
-                previews: root.floating && root.floatKey < place.keyForMm(root.look.previewUnderMm)
+                previews: root.floating && (root.floatPhone || root.floatKey < place.keyForMm(root.look.previewUnderMm))
                 reach: root.floating ? root.outerGap : 0
                 colours: root.colours
                 pane: root.floating ? root.look.keyStrength : 0

@@ -33,6 +33,7 @@ Item {
         when: windowShown
 
         function init() {
+            field.phone = false;
             field.activeLayer = "letters";
             field.shiftActive = false;
             field.capsActive = false;
@@ -567,6 +568,68 @@ Item {
             compare(keysSent().map(k => k[0]), ["1".charCodeAt(0), Qt.Key_Backspace]);
             tap(find("num"));
             compare(field.activeLayer, "letters");
+        }
+
+        // ---- A phone's layout ----
+
+        function test_a_phones_layout() {
+            field.phone = true;
+            const row = r => field.keys.filter(k => k.row === r).map(k => k.kind === "char" ? k.ch : k.kind).join(" ");
+            compare(row(0), "q w e r t y u i o p");
+            compare(row(1), "a s d f g h j k l");
+            compare(row(2), "shift z x c v b n m delete");
+            compare(row(3), "num dot space . enter hide");
+            for (const layer of ["letters", "symbols"]) {
+                field.activeLayer = layer;
+                for (const key of field.keys)
+                    verify(key.x >= 0 && key.x + key.w <= field.implicitWidth + 0.01, layer + " " + key.id);
+            }
+            field.activeLayer = "letters";
+            tapChar("h");
+            tapChar(".");
+            flickDown(find("char", "q"));
+            flickDown(find("char", "."));
+            compare(texts(), ["h", ".", "1", ","]);
+        }
+        // Every mark the full layout types, the phone's does as well.
+        function test_a_phone_types_every_mark() {
+            const marks = () => {
+                const all = new Set();
+                for (const layer of ["letters", "symbols"]) {
+                    field.activeLayer = layer;
+                    for (const key of field.keys) {
+                        if (key.kind !== "char") continue;
+                        all.add(key.ch);
+                        if (field.flickOf(key) !== "") all.add(field.flickOf(key));
+                    }
+                }
+                return all;
+            };
+            const full = marks();
+            field.phone = true;
+            const phone = marks();
+            for (const mark of full) verify(phone.has(mark), mark);
+        }
+        function test_a_phones_ctrl_waits_for_a_letter() {
+            field.phone = true;
+            tap(find("num"));
+            compare(field.labelFor(find("num")), "ABC");
+            tap(find("ctrl"));
+            compare(field.activeLayer, "letters");
+            compare(field.labelFor(find("num")), "Ctrl");
+            tapChar("c");
+            compare(sent.signalArguments[0][2], Qt.ControlModifier);
+            compare(field.labelFor(find("num")), "123");
+            tap(find("num"));
+            tap(find("alt"));
+            tap(find("num"));
+            compare(field.altActive, false);
+            compare(field.activeLayer, "letters");
+            tap(find("num"));
+            tap(find("space"));
+            tap(find("esc"));
+            compare(sent.signalArguments[sent.count - 1][0], Qt.Key_Escape);
+            compare(sent.signalArguments[sent.count - 2][1], " ");
         }
 
         function test_symbols_flick_to_their_ansi_shift() {

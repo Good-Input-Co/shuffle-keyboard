@@ -11,12 +11,21 @@ import QtQuick
 QtObject {
     // ---- Sizes ----
     // A character key's side. Full is about what docked keys are on a 13-inch
-    // tablet; the smallest can still be hit without looking, and is what a
-    // double tap on the strip goes to; the largest fill a 13-inch tablet's
+    // tablet; the smallest can still be hit without looking; the largest fill a 13-inch tablet's
     // width, and no more than that on a desk's display.
     readonly property real fullKeyMm: 16.5
     readonly property real smallestKeyMm: 11
     readonly property real largestKeyMm: 21
+    // Pulled in past the smallest they change to a phone's layout, ten keys
+    // across, each taller than it is wide: a cap's height, and its width as a
+    // share of that. The change is made this far from the one's width to the
+    // other's going in, and from there going out, so it never flutters.
+    readonly property real phoneKeyMm: 9.3
+    readonly property real phoneSmallestMm: 8.3
+    readonly property real phoneLargestMm: 11.5
+    readonly property real phoneShape: 0.8
+    readonly property real phoneIn: 0.35
+    readonly property real phoneOut: 0.6
     // A display that does not say how big it is.
     readonly property real assumedDensity: 4.4
 
@@ -28,6 +37,8 @@ QtObject {
     readonly property var gap: [4, 0.108, 10]
     readonly property var edge: [6, 0.135, 10]
     readonly property var strip: [20, 0.35, 26]
+    readonly property var phoneGap: [4, 0.12, 6]
+    readonly property var phoneEdge: [6, 0.2, 9]
     readonly property real cardRadius: 12
     // A key's corner, likewise.
     readonly property var keyRadius: [6, 0.14, 10]
@@ -104,6 +115,8 @@ QtObject {
     readonly property int capUp: 240
     readonly property real capSpring: 1.9
     readonly property int capShown: 70
+    // The keys of a layout just changed to come up over this.
+    readonly property int phoneChange: 160
 
     // ---- The hint that docked keys lift ----
     // The strip's line brightens, widens and rises this far, so many times,

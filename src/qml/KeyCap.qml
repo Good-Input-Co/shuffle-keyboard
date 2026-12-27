@@ -40,6 +40,9 @@ Rectangle {
     property bool onLight: false
     // Black glass, or "clear" or "solid" (keycaps in the settings file).
     property string capStyle: ""
+    // One of a phone's keys, taller than it is wide: its label is bigger for
+    // its size, as there are no more pixels to spare than a letter takes.
+    property bool phone: false
     // Only the outlines, while the work beneath is being scrolled.
     property bool resting: false
     // The character shown again above the key, clear of the finger on it.
@@ -215,26 +218,27 @@ Rectangle {
             id: secondary
             visible: root.hasSecondary && !root.resting
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(root.height * (root.cap ? 0.15 : 0.12) + root.flick * root.height * 0.24)
+            y: Math.round(root.height * (root.phone ? 0.105 : root.cap ? 0.15 : 0.12) + root.flick * root.height * 0.24)
             text: root.secondaryLabel
             color: root.ink
             opacity: second + root.flick * (1 - second)
             readonly property real second: root.cap ? 0.94 : root.secondStrength
             font.weight: root.cap ? Font.DemiBold : Font.Normal
             scale: 1 + root.flick * 0.7
-            font.pixelSize: Math.max(10, Math.min(root.height * 0.2, 17))
+            font.pixelSize: root.phone ? root.height * 0.235 : Math.max(10, Math.min(root.height * 0.2, 17))
         }
 
         Text {
             visible: !root.resting && !root.dotGlyph && root.glyph.length === 0
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * (root.cap ? 0.13 : 0.1) + root.flick * root.height * 0.22) : 0
+            anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * (root.phone ? 0.105 : root.cap ? 0.13 : 0.1) + root.flick * root.height * 0.22) : 0
             text: root.label
             color: root.ink
             opacity: (root.locked || root.active || root.cap ? 1 : root.labelStrength) * (1 - root.flick * 0.85)
             font.weight: root.cap ? Font.DemiBold : Font.Normal
-            font.pixelSize: root.wordLabel ? Math.max(12, Math.min(root.height * 0.24, 20))
+            font.pixelSize: root.phone ? root.height * (root.wordLabel ? 0.31 : root.hasSecondary ? 0.39 : 0.46)
+                          : root.wordLabel ? Math.max(12, Math.min(root.height * 0.24, 20))
                                            : Math.max(14, Math.min(root.height * 0.32, 27))
         }
 
@@ -244,8 +248,8 @@ Rectangle {
             color: root.ink
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * (root.cap ? 0.13 : 0.1) + root.flick * root.height * 0.22) : 0
-            width: Math.round(Math.max(18, Math.min(root.height * 0.36, 34)))
+            anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * (root.phone ? 0.105 : root.cap ? 0.13 : 0.1) + root.flick * root.height * 0.22) : 0
+            width: Math.round(root.phone ? root.height * 0.46 : Math.max(18, Math.min(root.height * 0.36, 34)))
             height: width
             opacity: (root.cap ? 1 : root.labelStrength) * (1 - root.flick * 0.85)
         }

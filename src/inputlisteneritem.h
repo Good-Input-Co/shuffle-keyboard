@@ -33,6 +33,7 @@ class InputListenerItem : public QQuickItem
     /// Whether it also asks for a capital where a sentence begins. A terminal
     /// says nothing of what it is, so it is known by not asking.
     Q_PROPERTY(bool sentences READ sentences NOTIFY contentPurposeChanged)
+    Q_PROPERTY(bool fieldless READ fieldless NOTIFY contentPurposeChanged)
 
     /**
      * Controller for overlay popups (diacritics, emoji, text expansion).
@@ -60,6 +61,9 @@ public:
     int contentPurpose() const;
     bool prose() const;
     bool sentences() const;
+    // The window in front has named no text field: a window without one, or an
+    // X11 application, which never can. KWin then says Latin and no more.
+    bool fieldless() const;
 
     /// The text before the cursor, as far as the application shares it.
     Q_INVOKABLE QString textBefore() const;

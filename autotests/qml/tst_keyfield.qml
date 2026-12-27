@@ -947,6 +947,28 @@ Item {
             verify(keysSent().every(k => k[0] === Qt.Key_Backspace));
         }
 
+        function test_a_slide_after_a_hold_stops_the_repeat_and_counts() {
+            field.silent = true;
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            wait(800);
+            const held = sent.count;
+            verify(held >= 3, "repeated " + held);
+            const at = steps => del.x - field.deleteStart - field.deleteStep * (steps - 0.5);
+            for (let steps = 1; steps <= 4; ++steps) touchEvent(field).move(0, field, at(steps), del.y).commit();
+            wait(300);
+            compare(field.labelFor(find("delete")), "4");
+            compare(sent.count, held);
+            // Back at the key nothing is marked, and the repeat stays stopped.
+            touchEvent(field).move(0, field, del.x, del.y).commit();
+            wait(600);
+            compare(field.markCount, 0);
+            compare(sent.count, held);
+            touchEvent(field).move(0, field, at(2), del.y).commit();
+            touchEvent(field).release(0, field, at(2), del.y).commit();
+            compare(sent.count, held + 2);
+        }
+
         // ---- Stalls ----
 
         // Nothing is read for a while, then the look at the fingers comes

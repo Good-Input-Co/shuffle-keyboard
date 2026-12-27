@@ -690,8 +690,12 @@ Item {
                 while (ay - state.ny * caretStepY >= caretStepY) { sendStep(Qt.Key_Down, state.mods); state.ny += 1; }
                 while (ay - state.ny * caretStepY <= -caretStepY) { sendStep(Qt.Key_Up, state.mods); state.ny -= 1; }
             }
-        } else if (kind === "delete" && !state.repeating) {
-            if (state.dx < -deleteStart) state.scrub = true;
+        } else if (kind === "delete") {
+            // Held first and slid after: the repeat stops where the count begins.
+            if (!state.scrub && state.dx < -deleteStart) {
+                state.scrub = true;
+                state.repeating = false;
+            }
             if (state.scrub) {
                 setMarks(state.dx < -deleteStart ? Math.floor((-state.dx - deleteStart) / deleteStep) + 1 : 0);
             }

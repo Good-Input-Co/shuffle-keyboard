@@ -1145,8 +1145,10 @@ InputPanelWindow {
                 terminal: thing.contentPurpose === 12
                 trackpad: !floater.touchless
                 prose: thing.prose
-                silent: root.sharedText === ""
-                unsure: silent && !thing.sentences
+                // With no text field a slide marks, for an X11 application's
+                // sake: Files then goes back one folder, not one for each.
+                silent: root.sharedText === "" && !thing.fieldless
+                unsure: root.sharedText === "" && !thing.sentences
                 catchesMisses: thing.sentences && PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;

@@ -298,6 +298,12 @@ bool InputListenerItem::sentences() const
     return prose() && (uint32_t(m_input.contentHint()) & InputPlugin::content_hint_auto_capitalization);
 }
 
+bool InputListenerItem::fieldless() const
+{
+    return !m_input.hasContext()
+        || (m_input.contentHint() == InputPlugin::content_hint_latin && m_input.contentPurpose() == InputPlugin::content_purpose_normal);
+}
+
 OverlayController *InputListenerItem::overlayController() const
 {
     return m_overlayController;

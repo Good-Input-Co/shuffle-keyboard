@@ -132,8 +132,10 @@ terminals included. A computer without a touchscreen has no trackpad mark.
 | Drag left from Delete | The characters before the cursor are marked, one more for each step the finger moves. The key shows how many in place of its arrow. |
 | Slide back toward Delete | Marks come off one step at a time. Back at the key, nothing is marked. |
 | Lift after a drag | The marked characters are deleted. |
+| Hold Delete, then drag left | The repeat stops and the count begins. |
 | Flick left from Delete | Deletes the word before the cursor, as Ctrl, Backspace does in that application, or Ctrl, W in a terminal. One character where the application shares no text, as Konsole does not. |
 | Drag in an application that does not share its text, such as a terminal | Nothing is marked: the count on the key says how many, and lifting sends that many Backspaces. |
+| Drag with no text field in use | Works as marking does in an application that takes it, and otherwise as one tap of Delete: Files goes back one folder. |
 
 ### A physical keyboard
 

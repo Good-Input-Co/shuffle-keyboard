@@ -256,12 +256,15 @@ Item {
         const pending = flicked && shiftAsked;
         clearOneShots();
         if (pending) shiftActive = true;
-        typed = (typed + text).slice(-2);
+        remember(text);
         // One mark in the middle of a word, as in don't.
         if (prose && activeLayer === "symbols" && text === "'") activeLayer = "letters";
     }
-    // The last two characters typed with nothing else between.
+    // The last two characters typed with nothing else between, and only where
+    // sentences are written: nothing of a password is kept.
     property string typed: ""
+    function remember(text) { typed = prose ? (typed + text).slice(-2) : ""; }
+    onProseChanged: typed = ""
     property real lastSpace: 0
     function typeSpace() {
         const now = Date.now();
@@ -274,7 +277,7 @@ Item {
     function typeText(text) {
         keyRequested(keyCodeFor(text), text, modifierMask(text !== text.toLowerCase()));
         clearOneShots();
-        typed = (typed + text).slice(-2);
+        remember(text);
     }
     function sendSpecial(key, text) {
         keyRequested(key, text, modifierMask(shiftAsked));

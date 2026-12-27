@@ -675,19 +675,20 @@ InputPanelWindow {
 
     // A capital is offered where a sentence begins, as the text before the
     // cursor says it does. It is asked for again after each change to it, and
-    // no more often, so a Shift tapped off stays off.
+    // no more often, so a Shift tapped off stays off. An application names a
+    // field's kind just after the field, so all it has to say is heard first.
     function offerCapital() {
         keyField.offerCapital(thing.prose && PlasmaKeyboardSettings.autoCapitalizationEnabled
                               && keyField.beginsSentence(thing.textBefore()));
     }
     Connections {
         target: thing
-        function onTextBeforeChanged() { root.offerCapital(); }
-        function onContentPurposeChanged() { root.offerCapital(); }
+        function onTextBeforeChanged() { Qt.callLater(root.offerCapital); }
+        function onContentPurposeChanged() { Qt.callLater(root.offerCapital); }
     }
     Connections {
         target: keyField
-        function onActiveLayerChanged() { root.offerCapital(); }
+        function onActiveLayerChanged() { Qt.callLater(root.offerCapital); }
     }
 
     function beginPrecision() {

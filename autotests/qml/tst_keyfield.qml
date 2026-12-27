@@ -250,6 +250,16 @@ Item {
             field.prose = false;
             tap(find("char", "a")); tapSpace(); tapSpace();
             compare(typed(), "a  ");
+            compare(field.typed, "");
+        }
+        function test_nothing_of_a_password_is_kept() {
+            field.prose = true;
+            tap(find("char", "a"));
+            compare(field.typed, "a");
+            field.prose = false;
+            compare(field.typed, "");
+            tap(find("char", "b"));
+            compare(field.typed, "");
         }
         function test_letters_return_after_a_symbol_and_a_space() {
             const space = Qt.point(find("space").x + 60, centre(find("space")).y);

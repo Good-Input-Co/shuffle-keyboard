@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QGuiApplication>
+#include <QHash>
 #include <QInputMethod>
 #include <QKeyEvent>
 #include <QStandardPaths>
@@ -17,6 +18,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <wayland-client-protocol.h>
 
 InputMethod::InputMethod()
     : QWaylandClientExtensionTemplate<InputMethod>(1)
@@ -68,6 +70,83 @@ void InputMethod::setCurrentContext(InputMethodContext *context)
         Q_EMIT activate();
     else
         Q_EMIT deactivate();
+}
+
+namespace
+{
+/**
+ * The modifier keys of the real keyboard, kept from one text field to the next.
+ *
+ * The compositor takes the modifiers the Keyboard sends back as the state of
+ * its own keys. Shift let go before "Shift is on" has been sent back is
+ * switched on again by it, and would then stay on: each side repeats the other.
+ * So a modifier whose last key was let go is sent back as off until the
+ * compositor is known to have heard so. It hears nothing from a field already
+ * left, and then the next field tells it. Any other modifier is believed, since
+ * its key may have gone down where it wasn't seen.
+ */
+class RealModifiers
+{
+public:
+    void key(uint32_t key, quint32 turnsOn, bool down)
+    {
+        if (down) {
+            m_held.insert(key, turnsOn);
+            m_letGo &= ~turnsOn;
+            return;
+        }
+        // Its press may have come before the field.
+        m_held.remove(key);
+        for (const quint32 held : std::as_const(m_held)) {
+            turnsOn &= ~held;
+        }
+        m_letGo |= turnsOn;
+    }
+
+    quint32 believed(quint32 depressed)
+    {
+        // Let go where it wasn't seen.
+        m_held.removeIf([depressed](const auto &held) {
+            return !(held.value() & depressed);
+        });
+        return depressed & ~m_letGo;
+    }
+
+    /// Asks the compositor to answer once it has heard all that was sent.
+    void sentBack()
+    {
+        auto *wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
+        if (!m_letGo || !wayland) {
+            return;
+        }
+        static constexpr wl_callback_listener listener = {.done = heard};
+        wl_callback_add_listener(wl_display_sync(wayland->display()), &listener, reinterpret_cast<void *>(++m_asked));
+    }
+
+    /// An answer still to come says nothing of what a field left has sent.
+    void fieldLeft()
+    {
+        ++m_asked;
+    }
+
+private:
+    static void heard(void *asked, wl_callback *callback, uint32_t);
+
+    /// The keys seen to go down and not yet up, with what each turns on.
+    QHash<uint32_t, quint32> m_held;
+    /// Let go, and the compositor may not have heard so.
+    quint32 m_letGo = 0;
+    quintptr m_asked = 0;
+};
+Q_GLOBAL_STATIC(RealModifiers, realModifiers)
+
+void RealModifiers::heard(void *asked, wl_callback *callback, uint32_t)
+{
+    wl_callback_destroy(callback);
+    if (realModifiers.exists() && realModifiers->m_asked == reinterpret_cast<quintptr>(asked)) {
+        realModifiers->m_letGo = 0;
+    }
+}
 }
 
 InputMethodContext::InputMethodContext(struct ::zwp_input_method_context_v1 *id)
@@ -137,6 +216,9 @@ Keyboard::Keyboard(::wl_keyboard *keyboard, InputMethodContext *parent)
 
 Keyboard::~Keyboard()
 {
+    if (realModifiers.exists()) {
+        realModifiers->fieldLeft();
+    }
     // As above, but on this side only: release() needs a version the grabbed
     // keyboard does not reliably report.
     wl_keyboard_destroy(object());
@@ -240,6 +322,11 @@ void Keyboard::keyboard_key(uint32_t serial, uint32_t time, uint32_t key, uint32
 
     // wl_keyboard::key_state: 0 = released, 1 = pressed, 2 = repeated (since v10).
     // Repeated is semantically a press with auto-repeat.
+    if (state != 2) {
+        if (const quint32 turnsOn = modifiersOf(key)) {
+            realModifiers()->key(key, turnsOn, state == 1);
+        }
+    }
     const bool isRepeat = (state == 2);
     QEvent::Type type = (state == 0) ? QEvent::KeyRelease : QEvent::KeyPress;
 
@@ -257,8 +344,21 @@ void Keyboard::keyboard_key(uint32_t serial, uint32_t time, uint32_t key, uint32
     }
 }
 
+quint32 Keyboard::modifiersOf(uint32_t key) const
+{
+    if (!mXkbKeymap) {
+        return 0;
+    }
+    const QXkbCommon::ScopedXKBState state(xkb_state_new(mXkbKeymap.get()));
+    xkb_state_update_mask(state.get(), 0, 0, 0, 0, 0, m_currentLayout);
+    xkb_state_update_key(state.get(), key + 8, XKB_KEY_DOWN);
+    return xkb_state_serialize_mods(state.get(), XKB_STATE_MODS_DEPRESSED);
+}
+
 void Keyboard::keyboard_modifiers(uint32_t serial, uint32_t mods_depressed, uint32_t mods_latched, uint32_t mods_locked, uint32_t group)
 {
+    mods_depressed = realModifiers()->believed(mods_depressed);
+
     m_depressedModifiers = mods_depressed;
     m_latchedModifiers = mods_latched;
     m_lockedModifiers = mods_locked;
@@ -267,6 +367,7 @@ void Keyboard::keyboard_modifiers(uint32_t serial, uint32_t mods_depressed, uint
 
     // currently not filterable
     m_parent->modifiers(serial, mods_depressed, mods_latched, mods_locked, group);
+    realModifiers()->sentBack();
 }
 
 #include "moc_inputmethod_p.cpp"

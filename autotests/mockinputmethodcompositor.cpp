@@ -93,6 +93,11 @@ public:
         send_key(++m_serial, static_cast<uint32_t>(m_timer.elapsed()), key, state);
     }
 
+    void sendModifiers(uint32_t depressed)
+    {
+        send_modifiers(++m_serial, depressed, 0, 0, 0);
+    }
+
     bool keymapped() const
     {
         return m_keymapped;
@@ -199,6 +204,7 @@ Q_SIGNALS:
     void commitStringChanged(const QString &commitString);
     void keysymReceived(uint32_t sym, uint32_t state);
     void keyReceived(uint32_t key, uint32_t state);
+    void modifiersReceived(uint32_t depressed);
 
 protected:
     void zwp_input_method_context_v1_destroy(Resource *resource) override
@@ -237,6 +243,14 @@ protected:
         Q_UNUSED(resource);
         qInfo() << "key" << serial << time << key << state;
         Q_EMIT keyReceived(key, state);
+    }
+
+    void
+    zwp_input_method_context_v1_modifiers(Resource *resource, uint32_t serial, uint32_t depressed, uint32_t latched, uint32_t locked, uint32_t group) override
+    {
+        Q_UNUSED(resource);
+        qInfo() << "modifiers" << serial << depressed << latched << locked << group;
+        Q_EMIT modifiersReceived(depressed);
     }
 
     void zwp_input_method_context_v1_grab_keyboard(Resource *resource, uint32_t keyboard) override
@@ -490,6 +504,13 @@ private:
     InputPanelV1 *m_inputPanel = nullptr;
 };
 
+constexpr int AnsweredThenField = -1, FieldAtOnce = -2;
+struct ModifierStep {
+    int key;
+    bool down;
+    uint32_t on;
+};
+
 class MockInputMethodCompositorTest : public QObject
 {
     Q_OBJECT
@@ -730,6 +751,108 @@ private Q_SLOTS:
 
         // Set the keymap back to the default to avoid affecting other tests.
         setKeymap("us", nullptr);
+    }
+
+    /**
+     * Test that a modifier can't stay on by itself. KWin takes the modifiers
+     * sent back to it as its keys' own state, so one that is late switches a
+     * Shift already let go on again, and KWin then says so.
+     */
+    void testModifierLetGoStaysOff_data()
+    {
+        constexpr uint32_t Shift = 1, Meta = 64;
+        // A key down or up, what KWin says is on, or the next text field: once
+        // all has been answered, or before any of it has.
+        QTest::addColumn<QList<ModifierStep>>("steps");
+        QTest::addColumn<QList<uint32_t>>("sentBack");
+        const auto down = [](int key) {
+            return ModifierStep{key, true, 0};
+        };
+        const auto up = [](int key) {
+            return ModifierStep{key, false, 0};
+        };
+        const auto says = [](uint32_t on) {
+            return ModifierStep{0, false, on};
+        };
+        const ModifierStep field{AnsweredThenField, false, 0}, fieldAtOnce{FieldAtOnce, false, 0};
+
+        QTest::newRow("held since before, believed") << QList<ModifierStep>{says(Shift), says(0)} << QList<uint32_t>{Shift, 0};
+        QTest::newRow("one field") << QList<ModifierStep>{down(KEY_LEFTSHIFT), says(Shift), up(KEY_LEFTSHIFT), says(0), says(Shift)}
+                                   << QList<uint32_t>{Shift, 0, 0};
+        QTest::newRow("pressed again") << QList<ModifierStep>{down(KEY_LEFTSHIFT), says(Shift), up(KEY_LEFTSHIFT), says(0), down(KEY_LEFTSHIFT), says(Shift)}
+                                       << QList<uint32_t>{Shift, 0, Shift};
+        QTest::newRow("one of two let go") << QList<ModifierStep>{down(KEY_LEFTSHIFT), says(Shift), down(KEY_RIGHTSHIFT), up(KEY_LEFTSHIFT), says(Shift)}
+                                           << QList<uint32_t>{Shift, Shift};
+        QTest::newRow("Meta+L, let go at the lock screen")
+            << QList<ModifierStep>{down(KEY_LEFTMETA), says(Meta), field, says(Meta), up(KEY_LEFTMETA), says(0), says(Meta)}
+            << QList<uint32_t>{Meta, Meta, 0, 0};
+        QTest::newRow("a shortcut opens Search, let go before it")
+            << QList<ModifierStep>{down(KEY_LEFTMETA), says(Meta), up(KEY_LEFTMETA), says(0), fieldAtOnce, says(Meta), says(Meta)} << QList<uint32_t>{0, 0};
+        QTest::newRow("Shift+Tab, let go before the next field")
+            << QList<ModifierStep>{down(KEY_LEFTSHIFT), says(Shift), field, says(Shift), up(KEY_LEFTSHIFT), says(0), fieldAtOnce, says(Shift)}
+            << QList<uint32_t>{0};
+        QTest::newRow("let go and heard, then pressed unseen")
+            << QList<ModifierStep>{down(KEY_LEFTSHIFT), says(Shift), up(KEY_LEFTSHIFT), says(0), field, says(Shift)} << QList<uint32_t>{Shift, 0, Shift};
+        QTest::newRow("a shortcut opens Search, pressed with no field")
+            << QList<ModifierStep>{field, says(Meta), up(KEY_LEFTMETA), says(0), says(Meta)} << QList<uint32_t>{Meta, 0, 0};
+        QTest::newRow("Shift+Tab twice, held between")
+            << QList<ModifierStep>{down(KEY_LEFTSHIFT), says(Shift), field, says(Shift), field, says(Shift), up(KEY_LEFTSHIFT), says(0), says(Shift)}
+            << QList<uint32_t>{Shift, Shift, Shift, 0, 0};
+        QTest::newRow("let go unseen, then the other one") << QList<ModifierStep>{down(KEY_LEFTSHIFT),
+                                                                                  says(Shift),
+                                                                                  field,
+                                                                                  says(0),
+                                                                                  down(KEY_RIGHTSHIFT),
+                                                                                  says(Shift),
+                                                                                  up(KEY_RIGHTSHIFT),
+                                                                                  says(0),
+                                                                                  says(Shift)}
+                                                           << QList<uint32_t>{Shift, 0, Shift, 0, 0};
+    }
+    void testModifierLetGoStaysOff()
+    {
+        QFETCH(QList<ModifierStep>, steps);
+        QFETCH(QList<uint32_t>, sentBack);
+        // Each begins with nothing held, and all of it heard.
+        m_inputMethod->context()->keyboard()->sendModifiers(0);
+        wl_display_flush_clients(m_compositor->display());
+        QTest::qWait(100);
+
+        QList<uint32_t> got;
+        const auto listen = [&] {
+            connect(m_inputMethod->context(), &InputMethodContext::modifiersReceived, this, [&got](uint32_t depressed) {
+                got.append(depressed);
+            });
+        };
+        listen();
+        qsizetype said = 0;
+        for (const ModifierStep &step : std::as_const(steps)) {
+            auto *keyboard = m_inputMethod->context()->keyboard();
+            if (step.key > 0) {
+                keyboard->sendKey(step.key, step.down ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED);
+            } else if (step.key == 0) {
+                keyboard->sendModifiers(step.on);
+                ++said;
+            } else {
+                if (step.key == AnsweredThenField) {
+                    wl_display_flush_clients(m_compositor->display());
+                    QTRY_COMPARE(got.size(), said);
+                    QTest::qWait(100);
+                } else {
+                    got.clear();
+                    said = 0;
+                }
+                m_inputMethod->sendDeactivate();
+                m_inputMethod->sendActivate();
+                listen();
+                wl_display_flush_clients(m_compositor->display());
+                QTRY_VERIFY(m_inputMethod->context()->keyboard());
+            }
+        }
+        wl_display_flush_clients(m_compositor->display());
+        QTRY_COMPARE(got.size(), said);
+        disconnect(m_inputMethod->context(), &InputMethodContext::modifiersReceived, this, nullptr);
+        QCOMPARE(got, sentBack);
     }
 
     /**

@@ -34,6 +34,20 @@ installed, its Control Center can show the same entry.
 | Tap Hide | The keys slide down and away. Hide stays live while the trackpad is latched, and ends the latch. |
 | Activate Hide with a screen reader | "Put the keyboard away" puts the keys away. |
 
+### The strip
+
+The strip above the keys, with a short line in it. Floating keys have a corner
+drawn at either end as well.
+
+| Input | What happens |
+| --- | --- |
+| Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. |
+| Drag floating keys by the strip | They go where you take them, as far as the display's edges. |
+| Let floating keys go at the bottom edge | They dock there. While you hold them there, the place they will take is marked. |
+| Drag either corner of floating keys | They grow and shrink; the opposite corner stays. |
+| Double-tap the strip of floating keys | Small, or back to full size. |
+| Scroll the work beneath floating keys | Only their outlines show until it rests. |
+
 ### Keys
 
 | Input | What happens |
@@ -41,7 +55,7 @@ installed, its Control Center can show the same entry.
 | Tap a letter, digit or mark | Types it as your finger lifts, or as soon as another finger lands, whichever comes first. Overlapping thumbs keep their order. |
 | Slide off a key before lifting | Nothing is typed, unless the slide is a flick down (§ Flicks). |
 | Tap the same key twice quickly | Types it twice. |
-| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it. Slide to one and lift to type it; lift off them to type nothing. |
+| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below where floating keys have no room above. Slide to one and lift to type it; lift off them to type nothing. |
 | Hold any other key but Delete or the space bar | Types it once, as your finger lifts. There is no repeat. |
 | Tap Shift | The next key is shifted: a capital letter, or the ANSI shift of comma, period or slash, `<` `>` `?`. Shift then lets go; tapping it again first cancels it. |
 | Double-tap Shift | Caps Lock: letters stay capitals until Shift is tapped again. |

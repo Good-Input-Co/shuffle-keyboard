@@ -34,6 +34,10 @@ target_sources(plasma-keyboard PRIVATE
     bottomsurfacecoordinator.cpp
     bottomsurfacecoordinator.h
     keysrequest.h
+    keysseat.cpp
+    keysseat.h
+    keyssurface.cpp
+    keyssurface.h
     keystheme.cpp
     keystheme.h
     keysthemerule.h
@@ -106,6 +110,8 @@ ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/KeyGlyph.qml
     qml/KeysPalette.qml
     qml/KeySizing.qml
+    qml/FloatingLook.qml
+    qml/FloatingPlace.qml
     qml/EmojiPanel.qml
     qml/PrecisionSurface.qml
     qml/LanguagePopup.qml
@@ -159,5 +165,6 @@ install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/org.shuffle.Keyboard.desktop DESTIN
 add_subdirectory(styles)
 add_subdirectory(qmlplugin)
 
+install(FILES scripts/keys-seat.js DESTINATION ${KDE_INSTALL_DATADIR}/shuffle-keyboard/scripts)
 install(DIRECTORY layouts DESTINATION ${KDE_INSTALL_DATADIR}/shuffle-keyboard)
 install(DIRECTORY overlay/diacritics DESTINATION ${KDE_INSTALL_DATADIR}/shuffle-keyboard)

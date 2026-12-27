@@ -24,6 +24,16 @@ Item {
     // window gives the theme's; a field on its own is drawn dark.
     property KeysPalette colours: KeysPalette {}
 
+    // How floating keys are drawn (KeyCap.qml); docked ones keep the defaults.
+    property real pane: 0
+    property real paneLine: 0.19
+    property real labelStrength: 0.86
+    property real secondStrength: 0.45
+    property bool resting: false
+    // The highest the accents may reach, in the field's own coordinates: where
+    // there is no room above the key held they open below it.
+    property real ceiling: -Infinity
+
     property string activeLayer: "letters"
     property bool shiftActive: false
     property bool capsActive: false
@@ -436,7 +446,8 @@ Item {
             // off them: nothing.
             const popup = accentPopup;
             accentPopup = null;
-            const onAccents = popup && point.y >= popup.y - slideSlop && point.y <= key.y + key.h + slideSlop;
+            const onAccents = popup && point.y >= Math.min(popup.y, key.y) - slideSlop
+                           && point.y <= Math.max(popup.y + popup.cellHeight + popup.pad * 2, key.y + key.h) + slideSlop;
             if (onAccents && popup.pick >= 0) typeText(popup.chars[popup.pick]);
             return;
         }
@@ -568,7 +579,8 @@ Item {
         // Wholly above the key held, so the finger on it never covers them.
         // Over the top row they reach past the card, over the window above,
         // for as long as the key is held.
-        const y = state.key.y - cellHeight - pad * 2 - 6;
+        const above = state.key.y - cellHeight - pad * 2 - 6;
+        const y = above >= ceiling ? above : state.key.y + state.key.h + 6;
         state.popup = true;
         accentPopup = { chars: chars, x: x, y: y, cellWidth: cellWidth, cellHeight: cellHeight, pad: pad, pick: -1 };
         pickAccent(state.lx);
@@ -654,6 +666,11 @@ Item {
             required property var modelData
             readonly property var touch: field.stateOn(modelData.id)
             colours: field.colours
+            pane: field.pane
+            paneLine: field.paneLine
+            labelStrength: field.labelStrength
+            secondStrength: field.secondStrength
+            resting: field.resting
             x: modelData.x
             y: modelData.y
             width: modelData.w
@@ -686,12 +703,12 @@ Item {
 
             // The trackpad mark at the space bar's right end.
             Rectangle {
-                visible: cap.modelData.kind === "space"
+                visible: cap.modelData.kind === "space" && !field.resting
                 anchors.right: parent.right
                 anchors.rightMargin: (parent.height - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
-                width: 20
-                height: 14
+                width: Math.min(20, Math.round(parent.height * 0.36))
+                height: Math.round(width * 0.7)
                 radius: 3
                 color: "transparent"
                 border.width: 1.5
@@ -710,6 +727,16 @@ Item {
         onUpdated: points => { for (const point of points) field.move(point); }
         onReleased: points => { for (const point of points) field.release(point); }
         onCanceled: points => { for (const point of points) field.cancel(point); }
+    }
+
+    // Emoji stand on one pane, as the keys they replace each stand on theirs.
+    Rectangle {
+        z: 2
+        visible: field.activeLayer === "emoji" && field.pane > 0
+        width: field.width
+        height: field.rowHeight * 3 + field.keyGap * 2
+        radius: 10
+        color: Qt.alpha(field.colours.ground, field.pane)
     }
 
     EmojiPanel {

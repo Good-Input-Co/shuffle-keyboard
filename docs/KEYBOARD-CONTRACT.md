@@ -54,8 +54,40 @@ sign-in screen the keys are always dark.
 
 Its top strip, 10 px above a 6 px band and 10 px below it, is kept clear for
 word predictions, which the Keyboard does not offer yet (§ Not yet included).
-The strip stays empty and ignores touches. There is no handle; the Hide key puts
-the keys away.
+A short line in it is what the keys are lifted by (§ Floating keys). It does
+not put them away; the Hide key does.
+
+## Floating keys
+
+Docked keys stand on the bottom edge, and the window typed into makes room.
+Floating keys lie over the windows, which keep their size and place. The person
+lifts the keys off the edge by the strip and docks them there again
+([`INPUT.md`](INPUT.md) § The strip); how they were left is how they come up
+next. The layout, the gestures and every key's meaning are the same.
+
+- They take no room. No window resizes, and the dock and every panel stay.
+- Each key is a pane of the card's surface that the work beneath shows through
+  a little, with the card fainter between them. While that work is scrolled,
+  only the keys' outlines show.
+- Their size is the person's, between keys of 8 mm and 18.5 mm or the largest
+  that fit. A double tap on the strip changes between small and full.
+- Place and size are kept for each display, and hold when its scale changes.
+  They never leave the display.
+- They step aside so the line being typed on shows, and come back to their
+  place the next time they are raised. The window never moves for them, and
+  they never move under a finger. Only Kadunce tells the Keyboard where that
+  line is; without it, and in an application that does not say where its
+  cursor is, they stay where they were put.
+
+`FloatingLook.qml` holds every size, strength, distance and time they are drawn
+and moved by, and `FloatingPlace.qml` the sums that place them.
+
+KWin seats an input panel at the bottom centre and nowhere else. So the panel
+of floating keys is a speck that takes no touch, and the keys are drawn on a
+surface that hangs from it (`KeysSurface`). KWin tells its clients nothing of
+where it seats a panel, so a KWin script the Keyboard loads says it on the
+session bus (`scripts/keys-seat.js`, `KeysSeat`); it reads and moves nothing,
+and the Keyboard listens only to KWin.
 
 ## Layout
 
@@ -236,7 +268,9 @@ Without Kadunce, nothing answers and nothing changes. When Kadunce sends the
 keys away (`keysSentAway` on `co.goodinput.Kadunce`), because the window typed
 into was put away or closed and the next one's field did not ask for them, they
 go as the Hide key sends them and the compositor hides them once they are out,
-so the dock returns after them. A request for the keys
+so the dock returns after them. For floating keys Kadunce also says where the
+line being typed on is (`typingLineMoved`) and that the work under them is being
+scrolled (`workScrolled`). A request for the keys
 made on the person's behalf, from the tray entry or the precision surface, goes
 through Kadunce when it is running, so Kadunce knows it was asked; otherwise it
 goes to the compositor directly.
@@ -254,7 +288,8 @@ The region follows keys on screen, not requests for them. While keys are shown,
 the Keyboard asks the Bottom Surface for the region, and the surface decides
 what giving it up means. Keys standing on a display other than the one the
 surface presents on ask nothing of it and do not wait for it: the dock stays
-where it is. The region goes back once the keys have gone. When the
+where it is. So do floating keys, which give the region back as they are lifted
+and ask for it again as they dock. The region goes back once the keys have gone. When the
 compositor hides the keys, the region waits as long as the keys do before it
 goes back (150 ms, or up to 1.65 s after the Tette Dot), so a field handing over
 to the next one never brings the dock back in between. Keys the compositor hid

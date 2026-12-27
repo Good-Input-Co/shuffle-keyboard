@@ -1,0 +1,122 @@
+/*
+    SPDX-FileCopyrightText: 2026 Shuffle Project
+    SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+*/
+
+import QtQuick
+
+// Where floating keys go and how big they are, as sums alone: it draws and
+// moves nothing. Every place is the card's top left corner on one display.
+QtObject {
+    id: root
+
+    property FloatingLook look: FloatingLook {}
+    property real screenWidth: 0
+    property real screenHeight: 0
+    // Logical pixels to the millimetre; 0 if the display does not say.
+    property real pixelDensity: 0
+    readonly property real density: pixelDensity > 0 && isFinite(pixelDensity) ? pixelDensity : look.assumedDensity
+
+    readonly property real totalUnits: 12.5
+    readonly property real largestKey: Math.min(look.largestKeyMm * density,
+                                                (screenWidth - look.sideMargin * 2 - 24) / 13.7,
+                                                (screenHeight - look.topMargin - look.bottomMargin - 40) / 4.5)
+    readonly property real smallestKey: Math.min(look.smallestKeyMm * density, largestKey)
+
+    function share(rule: var, key: real): real {
+        return Math.max(rule[0], Math.min(key * rule[1], rule[2]));
+    }
+    function keyWithin(key: real): real {
+        return Math.max(smallestKey, Math.min(key, largestKey));
+    }
+    function keyForMm(mm: real): real {
+        return keyWithin(mm * density);
+    }
+
+    // The card for keys of one side.
+    function card(key: real): var {
+        const gap = share(look.gap, key), edge = share(look.edge, key), strip = share(look.strip, key);
+        return {
+            key: key, gap: gap, edge: edge, strip: strip,
+            width: totalUnits * (key + gap) - gap + edge * 2,
+            height: key * 4 + gap * 3 + strip + edge
+        };
+    }
+
+    // The nearest place wholly on the display.
+    function within(x: real, y: real, card: var, tight: bool): point {
+        const right = screenWidth - card.width - look.sideMargin;
+        const bottom = screenHeight - card.height - (tight ? look.tightBottomMargin : look.bottomMargin);
+        return Qt.point(Math.max(look.sideMargin, Math.min(x, right)),
+                        Math.max(look.topMargin, Math.min(y, bottom)));
+    }
+
+    // Where keys nobody has placed yet stand.
+    function first(card: var): point {
+        return within((screenWidth - card.width) / 2, screenHeight - look.firstBottomMargin - card.height, card, false);
+    }
+
+    // A place as it is kept: its middle and its bottom edge as shares of the
+    // display and the key in mm, so it holds where the display's scale changes.
+    function kept(x: real, y: real, card: var): var {
+        return {
+            middle: (x + card.width / 2) / screenWidth,
+            bottom: (y + card.height) / screenHeight,
+            keyMm: card.key / density
+        };
+    }
+    // Null for anything that is not one.
+    function fromKept(place: var): var {
+        if (!place || !isFinite(place.middle) || !isFinite(place.bottom) || !(place.keyMm > 0) || !isFinite(place.keyMm)) {
+            return null;
+        }
+        const size = card(keyForMm(place.keyMm));
+        const at = within(place.middle * screenWidth - size.width / 2, place.bottom * screenHeight - size.height, size, true);
+        return { x: at.x, y: at.y, key: size.key };
+    }
+
+    // The part of the display the line typed on needs: round the cursor, not
+    // the whole line, so narrow keys can stand beside it.
+    function covers(x: real, y: real, card: var, line: rect): bool {
+        return x < line.x + line.width + look.lineAfter && x + card.width > line.x - look.lineBefore
+            && y < line.y + line.height + look.lineClear && y + card.height > line.y - look.lineClear;
+    }
+
+    // Where the keys step to so the line shows, or null to stay: the nearest
+    // of above, below, before and after it. A move sideways counts for more,
+    // since the hands have to follow it, and so does lying over the dock.
+    function aside(x: real, y: real, card: var, line: rect): var {
+        const base = within(x, y, card, true);
+        if (!covers(base.x, base.y, card, line)) {
+            return null;
+        }
+        const places = [];
+        const consider = (toX, toY, weight) => {
+            const at = within(toX, toY, card, true);
+            if (Math.abs(at.x - toX) > 0.5 || Math.abs(at.y - toY) > 0.5) {
+                return;
+            }
+            const overDock = toY + card.height > screenHeight - look.dockBand ? 60 : 0;
+            places.push({ x: toX, y: toY, cost: (Math.abs(toX - base.x) + Math.abs(toY - base.y)) * weight + overDock });
+        };
+        consider(base.x, line.y - look.lineClear - card.height, 1);
+        consider(base.x, line.y + line.height + look.lineClear, 1);
+        consider(line.x - look.lineBefore - card.width, base.y, 1.3);
+        consider(line.x + line.width + look.lineAfter, base.y, 1.3);
+        if (places.length === 0) {
+            return null;
+        }
+        places.sort((a, b) => a.cost - b.cost);
+        return Qt.point(places[0].x, places[0].y);
+    }
+
+    // The key's side after a corner has been pulled: outward and up is bigger.
+    function pulled(key: real, dx: real, dy: real, leftCorner: bool): real {
+        const out = leftCorner ? -dx : dx;
+        return keyWithin(key + (out / totalUnits - dy / 4 * 0.9) * 0.56);
+    }
+
+    function docks(y: real, card: var, handY: real): bool {
+        return y + card.height > screenHeight + look.dockPast || handY > screenHeight - look.dockHand;
+    }
+}

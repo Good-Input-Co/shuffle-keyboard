@@ -174,6 +174,8 @@ private Q_SLOTS:
     void panelsLeftByAnEarlierRunGoBackOnStart();
     void panelsLeftByAnEarlierRunGoBackOnceTheShellArrives();
     void unrestoredModesSurviveTheNextYield();
+    void floatingKeysLeaveTheDockAlone();
+    void keysLiftedOffTheEdgeHandItBack();
 
 private:
     void registerSurface();
@@ -344,6 +346,40 @@ void BottomSurfaceCoordinatorTest::slowSurfaceLeavesPanelsAloneAndKeysKeepRunnin
     m_kwin->setVisible(false);
     QTRY_COMPARE(m_surface->releases, 1);
     QCOMPARE(m_shell->scripts.size(), 0);
+}
+
+// Keys that float take no room, so nothing at the bottom moves for them.
+void BottomSurfaceCoordinatorTest::floatingKeysLeaveTheDockAlone()
+{
+    registerSurface();
+    startCoordinator();
+    m_coordinator->setKeysFloat(true);
+
+    m_kwin->setVisible(true);
+    QTest::qWait(300);
+    QCOMPARE(m_surface->yields, 0);
+    QCOMPARE(m_shell->scripts.size(), 0);
+    m_kwin->setVisible(false);
+    QTest::qWait(300);
+    QCOMPARE(m_shell->scripts.size(), 0);
+}
+
+// Lifted while they are up, they give the edge back at once; docked again,
+// they take it again.
+void BottomSurfaceCoordinatorTest::keysLiftedOffTheEdgeHandItBack()
+{
+    registerSurface();
+    startCoordinator();
+    m_kwin->setVisible(true);
+    QTRY_COMPARE(m_surface->yields, 1);
+    QTest::qWait(100);
+
+    m_coordinator->setKeysFloat(true);
+    QTRY_COMPARE(m_surface->releases, 1);
+    m_coordinator->setKeysFloat(false);
+    QTRY_COMPARE(m_surface->yields, 2);
+    m_kwin->setVisible(false);
+    QTRY_COMPARE(m_surface->releases, 2);
 }
 
 // A shell that is slow to answer does not hold the keys, and keys that went

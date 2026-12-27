@@ -438,6 +438,23 @@ Item {
             verify(field.accentPopup === null);
         }
 
+        // Floating keys at the top of the display have no room above them.
+        function test_accents_open_below_where_there_is_no_room() {
+            field.ceiling = 0;
+            const e = find("char", "e");
+            const c = centre(e);
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            tryVerify(() => field.accentPopup !== null, 1500);
+            const p = field.accentPopup;
+            verify(p.y >= e.y + e.h);
+            const second = p.x + p.pad + p.cellWidth * 1.5;
+            const over = p.y + p.pad + p.cellHeight / 2;
+            touchEvent(field).move(0, field, second, over).commit();
+            touchEvent(field).release(0, field, second, over).commit();
+            field.ceiling = -Infinity;
+            compare(texts(), ["é"]);
+        }
+
         function test_lifting_off_the_accents_types_nothing() {
             const c = centre(find("char", "a"));
             touchEvent(field).press(0, field, c.x, c.y).commit();

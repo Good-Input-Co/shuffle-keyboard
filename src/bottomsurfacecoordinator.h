@@ -45,6 +45,9 @@ class BottomSurfaceCoordinator : public QObject
     /// way: they ask nothing of it and do not wait for it.
     Q_PROPERTY(QString keysDisplay READ keysDisplay WRITE setKeysDisplay NOTIFY keysDisplayChanged)
     Q_PROPERTY(bool besideDock READ besideDock NOTIFY besideDockChanged)
+    /// Whether the keys float over the apps. They then take no room from
+    /// anything, so the dock and every panel stay where they are.
+    Q_PROPERTY(bool keysFloat READ keysFloat WRITE setKeysFloat NOTIFY keysFloatChanged)
 
 public:
     explicit BottomSurfaceCoordinator(QObject *parent = nullptr);
@@ -60,6 +63,8 @@ public:
     QString keysDisplay() const;
     void setKeysDisplay(const QString &name);
     bool besideDock() const;
+    bool keysFloat() const;
+    void setKeysFloat(bool floating);
 
     /// Whether the keys are on their way out, waiting to set off or sliding:
     /// the region is kept until they have gone.
@@ -107,6 +112,7 @@ Q_SIGNALS:
     void extentChanged();
     void keysDisplayChanged();
     void besideDockChanged();
+    void keysFloatChanged();
     void reservationRefreshRequested();
     void keyboardFocusReclaimRequested();
     void regionReservingChanged();
@@ -170,6 +176,9 @@ private:
     QString m_dockDisplay;
     bool m_besideDock = false;
     void followBesideDock();
+    bool m_keysFloat = false;
+    /// Whether the keys leave the bottom of the screen alone.
+    bool clearOfDock() const;
 
     /// True from asking the surface for the region until it is given back, so
     /// the hand-back is sent even for an ask that has not been answered yet.

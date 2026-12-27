@@ -102,8 +102,18 @@ device.
 - **Layer fit:** The symbols layer and the emoji panel keep the card's shape
   with no overlap, clipping, unexpectedly narrow targets, or dead gaps that
   interrupt typing.
-- **Top strip:** Nothing is drawn above the keys, and touching the strip does
-  nothing.
+- **Top strip:** A short line is all that is drawn above docked keys. Dragged up
+  by it, they come off the edge under the finger, and the window behind returns
+  to its full size once, without a second step.
+- **Floating keys:** Carried fast, slowly and in circles, they stay under the
+  finger. Both thumbs type at full and at small size without missed or wrong
+  keys, and labels read over a light page, a dark one and a photo. A touch
+  just beside them reaches the application.
+- **Stepping aside:** With the keys over the line being typed on, they move off
+  it a moment after the last key and never while a finger is down.
+- **Docking:** Let go at the bottom edge, they dock, and the dock and the window
+  behave as they always have.
+- **Lock screen:** Floating keys come up floating there too, and unlock it.
 - **Latch:** Tap the trackpad mark. The keys dim and stop typing, and they stay
   up while the pointer clicks into other applications. Tap the mark again:
   typing resumes at once, into whatever the last click focused. Latch again

@@ -43,5 +43,13 @@
             <max>1500</max>
             <default>600</default>
         </entry>
+        <entry key="floatingKeys" type="bool">
+            <label>Whether the keys float over the apps instead of standing on the bottom edge.</label>
+            <default>false</default>
+        </entry>
+        <entry key="floatingPlaces" type="String">
+            <label>Where floating keys were left on each display, and how big, as JSON.</label>
+            <default></default>
+        </entry>
     </group>
 </kcfg>

@@ -20,9 +20,10 @@ InputPanelWindow {
     // transparent one, is composited whole on every frame the keys are up.
     // The card slides inside it, and the compositor places the panel by its
     // input region either way. As wide as the display it stands on
-    // (InputPanelWindow::standingWidth).
-    width: root.standingWidth
-    height: root.panelHeight + Math.ceil(root.rowHeight)
+    // (InputPanelWindow::standingWidth). Floating keys are drawn on a surface
+    // of their own, and this is only what that surface hangs from.
+    width: root.floating ? 2 : root.standingWidth
+    height: root.floating ? 2 : sizing.panelHeight + Math.ceil(sizing.rowHeight)
     color: "transparent"
 
     property bool precisionHeld: false
@@ -41,24 +42,24 @@ InputPanelWindow {
     // clear for predictions, which come after 1.0; the Hide key, not a
     // handle, puts the keys away.
     readonly property real sideGutter: sizing.sideGutter
-    readonly property real cardRadius: 10
-    readonly property real topStrip: sizing.topStrip
+    readonly property real cardRadius: floating ? look.cardRadius : 10
+    readonly property real topStrip: floating ? floatCard.strip : sizing.topStrip
 
     // The card's height and its keys' size: 44% of the screen, or more where
     // that would leave keys under 16 mm (KeySizing.qml).
     readonly property KeySizing sizing: KeySizing {
-        screenWidth: root.width
+        screenWidth: root.standingWidth
         // The window's display, by name: a bare Screen here would be this
         // object's own, which is no window's and so always the first display.
         screenHeight: root.Screen.height
         pixelDensity: root.Screen.pixelDensity
         totalUnits: keyField.totalUnits
     }
-    readonly property real keyGap: sizing.keyGap
-    readonly property real outerGap: sizing.outerGap
-    readonly property real panelHeight: sizing.panelHeight
-    readonly property real rowHeight: sizing.rowHeight
-    readonly property real keyUnitWidth: sizing.keyUnitWidth
+    readonly property real keyGap: floating ? floatCard.gap : sizing.keyGap
+    readonly property real outerGap: floating ? floatCard.edge : sizing.outerGap
+    readonly property real panelHeight: floating ? floatCard.height : sizing.panelHeight
+    readonly property real rowHeight: floating ? floatCard.key : sizing.rowHeight
+    readonly property real keyUnitWidth: floating ? floatCard.key : sizing.keyUnitWidth
     property int probeIndex: 0
     property int probeShortcutStep: 0
     property bool probeArmed: shuffleProbeDelay <= 0
@@ -74,8 +75,302 @@ InputPanelWindow {
     // its reservation go, so the compositor placing the panel again as this
     // changes finds the same bottom edge every time. Never quite empty, since
     // an empty region is no panel at all.
-    interactiveRegion: Qt.rect(panel.x, root.height - panel.height + Math.min(root.carry, panel.height - 2),
-                               panel.width, Math.max(2, panel.height - root.carry))
+    interactiveRegion: root.floating ? root.noRegion : Qt.rect(root.sideGutter, root.height - root.panelHeight + Math.min(root.carry, root.panelHeight - 2),
+                               root.width - root.sideGutter * 2, Math.max(2, root.panelHeight - root.carry))
+
+    // ---- Floating ----
+    // Floating keys lie over the apps, which keep their size and place: the
+    // panel has no size of its own, so neither KWin nor Kadunce makes room for
+    // it, and the dock stays. They are carried by the strip above them,
+    // resized by its corners, docked by letting them go at the bottom edge and
+    // lifted off it by the same strip.
+    readonly property bool floating: PlasmaKeyboardSettings.floatingKeys
+    // Outside the panel, so none of it: an empty mask would be all of it.
+    readonly property rect noRegion: Qt.rect(-9, -9, 1, 1)
+    readonly property FloatingLook look: FloatingLook {}
+    readonly property FloatingPlace place: FloatingPlace {
+        look: root.look
+        screenWidth: seat.size.width
+        screenHeight: seat.size.height
+        pixelDensity: seat.pixelDensity
+    }
+    // The card's corner on its display, and the size of its keys. Where the
+    // person left them is kept apart (floatHome), so keys that stepped aside
+    // for a line go back the next time they come up.
+    property real floatX: 0
+    property real floatY: 0
+    property real floatKey: 60
+    property var floatHome: null
+    property string homeDisplay
+    readonly property var floatCard: place.card(floatKey)
+    // How far they are in: 0 put away, 1 at rest.
+    readonly property real presence: 1 - Math.max(0, Math.min(1, carry / panelHeight))
+    // The line being typed on, once Kadunce has said, on the keys' display.
+    property var typingLine: null
+    property bool scrolling: false
+    readonly property bool handsOnKeys: keyField.activeCount > 0 || floater.carrying
+
+    KeysSeat {
+        id: seat
+        // Asked for as the strip is taken hold of, so docked keys have it by
+        // the time they are off the edge.
+        wanted: root.floating || root.held !== null
+        fallbackOutput: root.Screen.name
+        onSeatChanged: {
+            // Another display, or one of another size: their place on it. A
+            // dock that came or went moves the seat alone, and not the keys.
+            const display = output + " " + size.width + "x" + size.height;
+            if (root.floating && display !== root.homeDisplay && !floater.carrying) root.goHome();
+        }
+        onTypingLine: line => {
+            const first = root.typingLine === null;
+            root.typingLine = line;
+            // The first since the keys came up is why they came up.
+            if (first) root.stepAside(true);
+            else asideSoon.wait(root.look.asideAfterTyping);
+        }
+        onWorkScrolled: {
+            if (!root.floating || root.handsOnKeys || root.presence < 1) return;
+            root.scrolling = true;
+            scrollRest.restart();
+        }
+    }
+
+    function readPlaces() {
+        try {
+            const places = JSON.parse(PlasmaKeyboardSettings.floatingPlaces || "{}");
+            return places && typeof places === "object" && !Array.isArray(places) ? places : {};
+        } catch (error) {
+            return {};
+        }
+    }
+    function rememberPlace() {
+        root.floatHome = { x: root.floatX, y: root.floatY, key: root.floatKey };
+        const places = root.readPlaces();
+        places[seat.output] = place.kept(root.floatX, root.floatY, root.floatCard);
+        PlasmaKeyboardSettings.floatingPlaces = JSON.stringify(places);
+        PlasmaKeyboardSettings.save();
+        root.traceSpot("left at");
+    }
+    // Where the person left them on this display, or low in its middle.
+    function goHome() {
+        if (!(seat.size.width > 0)) return;
+        root.homeDisplay = seat.output + " " + seat.size.width + "x" + seat.size.height;
+        floatMotion.stop();
+        const left = place.fromKept(root.readPlaces()[seat.output]);
+        root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
+        const at = left ? Qt.point(left.x, left.y) : place.first(root.floatCard);
+        root.floatX = at.x;
+        root.floatY = at.y;
+        root.floatHome = { x: at.x, y: at.y, key: root.floatKey };
+        root.traceSpot("at home at");
+        root.stepAside(true);
+    }
+    function floatTo(x, y) {
+        floatMotion.stop();
+        floatMotionX.to = x;
+        floatMotionY.to = y;
+        floatMotion.start();
+    }
+    function traceSpot(why) {
+        thing.trace("floating keys " + why + " " + Math.round(root.floatX) + "," + Math.round(root.floatY) + " "
+                    + Math.round(root.floatCard.width) + "x" + Math.round(root.floatCard.height) + " on " + seat.output);
+    }
+    // The keys step aside for the line being typed on; the app never moves.
+    // From home they go as they come up, before anyone has their hands there.
+    function stepAside(fromHome) {
+        if (!root.floating || !root.typingLine || root.handsOnKeys) return;
+        const from = fromHome && root.floatHome ? root.floatHome
+                   : floatMotion.running ? { x: floatMotionX.to, y: floatMotionY.to } : { x: root.floatX, y: root.floatY };
+        const to = place.aside(from.x, from.y, root.floatCard, root.typingLine);
+        const at = to ? to : from;
+        if (root.presence < 0.5) {
+            root.floatX = at.x;
+            root.floatY = at.y;
+            root.traceSpot("come up at");
+        } else if (Math.abs(at.x - root.floatX) > 0.5 || Math.abs(at.y - root.floatY) > 0.5) {
+            root.floatTo(at.x, at.y);
+        }
+    }
+    ParallelAnimation {
+        id: floatMotion
+        onFinished: root.traceSpot("stepped to")
+        NumberAnimation { id: floatMotionX; target: root; property: "floatX"; duration: root.timed(root.look.stepAside); easing.type: Easing.OutCubic }
+        NumberAnimation { id: floatMotionY; target: root; property: "floatY"; duration: root.timed(root.look.stepAside); easing.type: Easing.OutCubic }
+    }
+    Timer {
+        id: asideSoon
+        function wait(ms) {
+            interval = ms;
+            restart();
+        }
+        onTriggered: {
+            if (root.handsOnKeys) wait(200);
+            else root.stepAside(false);
+        }
+    }
+    Timer {
+        id: scrollRest
+        interval: root.look.restAfterScroll
+        onTriggered: {
+            root.scrolling = false;
+            root.stepAside(false);
+        }
+    }
+    onScrollingChanged: if (!scrolling) scrollRest.stop()
+
+    // Small and back, about the card's foot.
+    function toggleSmall() {
+        const small = place.keyForMm(look.smallKeyMm);
+        const key = Math.abs(root.floatKey - small) < 4 ? place.keyForMm(look.fullKeyMm) : small;
+        const before = root.floatCard, after = place.card(key);
+        const at = place.within(root.floatX + (before.width - after.width) / 2, root.floatY + before.height - after.height, after, true);
+        floatMotion.stop();
+        root.floatKey = key;
+        root.floatX = at.x;
+        root.floatY = at.y;
+        root.rememberPlace();
+        asideSoon.wait(look.asideAfterCarry);
+    }
+
+    // The hand on the strip. Every place it reports is how far it has come.
+    property var held: null
+    property bool overDock: false
+    property double lastStripTap: 0
+    // where: "strip", "left" or "right". x and y are the press in the card.
+    function takeHold(where, x, y) {
+        if (root.closing || root.leaving || !floater.beginCarry()) return;
+        floatMotion.stop();
+        root.scrolling = false;
+        root.held = {
+            where: root.floating ? where : "strip", docked: !root.floating, moved: false,
+            x: root.floatX, y: root.floatY, key: root.floatKey, card: root.floatCard,
+            // The hand on the display, for docking.
+            handX: root.floating ? root.floatX + x : root.sideGutter + x,
+            handY: root.floating ? root.floatY + y : seat.size.height - root.panelHeight + y
+        };
+    }
+    function carryHand(dx, dy) {
+        const hold = root.held;
+        if (!hold) return;
+        if (hold.docked) {
+            if (dy > -look.liftToFloat) return;
+            root.liftOff(hold, dx, dy);
+        }
+        if (!hold.moved) {
+            if (Math.hypot(dx, dy) < look.carrySlop) return;
+            hold.moved = true;
+        }
+        if (hold.where !== "strip") {
+            const left = hold.where === "left";
+            const key = place.pulled(hold.key, dx, dy, left);
+            const card = place.card(key);
+            const at = place.within(left ? hold.x + hold.card.width - card.width : hold.x,
+                                    hold.y + hold.card.height - card.height, card, true);
+            root.floatKey = key;
+            root.floatX = at.x;
+            root.floatY = at.y;
+            return;
+        }
+        const y = hold.y + dy;
+        root.overDock = place.docks(y, root.floatCard, hold.handY + dy);
+        const at = place.within(hold.x + dx, y, root.floatCard, true);
+        root.floatX = at.x;
+        root.floatY = at.y;
+    }
+    // Docked keys come up into the hand at their own floating size.
+    function liftOff(hold, dx, dy) {
+        const left = place.fromKept(root.readPlaces()[seat.output]);
+        root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
+        hold.docked = false;
+        hold.moved = true;
+        hold.x = hold.handX - root.floatCard.width / 2;
+        hold.y = hold.handY - root.floatCard.strip / 2;
+        root.setFloating(true);
+        root.carry = 0;
+        BottomSurfaceCoordinator.announceHeading(0, 0);
+    }
+    function letGo(cancelled) {
+        const hold = root.held;
+        root.held = null;
+        const dock = root.overDock && !cancelled;
+        root.overDock = false;
+        if (!hold || !root.floating) return;
+        if (!hold.moved) {
+            const now = Date.now();
+            if (hold.where === "strip" && !cancelled && now - root.lastStripTap < look.doubleTap) {
+                root.lastStripTap = 0;
+                root.toggleSmall();
+            } else {
+                root.lastStripTap = now;
+            }
+            return;
+        }
+        if (dock) {
+            root.setFloating(false);
+            root.beginArrival();
+            return;
+        }
+        root.rememberPlace();
+        asideSoon.wait(look.asideAfterCarry);
+    }
+    function setFloating(on) {
+        PlasmaKeyboardSettings.floatingKeys = on;
+        PlasmaKeyboardSettings.save();
+    }
+    onFloatingChanged: {
+        thing.trace("keys " + (floating ? "float" : "dock"));
+        // Changed from settings with the keys up.
+        if (floating && !root.held) {
+            root.goHome();
+            root.carry = 0;
+        }
+        if (!floating) {
+            root.typingLine = null;
+            root.scrolling = false;
+        }
+        Qt.callLater(root.refreshInteractiveRegion);
+    }
+
+    // Where the keys will stand if they are let go now. Before the keys, so
+    // it lies under them, and there all along, a speck until it is wanted:
+    // the compositor stacks a surface as it is made.
+    KeysSurface {
+        id: landing
+        panel: root
+        visible: root.visible && root.floating
+        x: Math.round(root.sideGutter - seat.seat.x)
+        y: Math.round(seat.size.height - sizing.panelHeight - seat.seat.y)
+        width: root.overDock ? Math.max(1, seat.size.width - root.sideGutter * 2) : 1
+        height: root.overDock ? sizing.panelHeight : 1
+        Rectangle {
+            visible: root.overDock
+            width: parent.width
+            height: parent.height + radius
+            radius: 10
+            color: root.colours.wash(root.look.landingStrength)
+            border.width: 1
+            border.color: root.colours.wash(root.look.landingLine)
+        }
+    }
+
+    KeysSurface {
+        id: floater
+        panel: root
+        panelCorner: root.floating ? Qt.point(seat.seat.x - 1, seat.seat.y - 2)
+                                   : Qt.point((seat.size.width - root.width) / 2, seat.size.height - root.height)
+        // Room above for the strip's reach and the accents, and below for the
+        // rise as they appear.
+        readonly property real above: Math.ceil(Math.max(root.rowHeight * 0.8 + 24, root.look.grabAbove))
+        visible: landing.visible
+        x: Math.round(root.floatX - seat.seat.x)
+        y: Math.round(root.floatY - seat.seat.y) - above
+        width: Math.ceil(root.floatCard.width)
+        height: above + Math.ceil(root.floatCard.height + root.look.rise)
+        touchArea: Qt.rect(0, above - root.look.grabAbove, width, Math.ceil(root.floatCard.height) + root.look.grabAbove)
+        onCarried: (dx, dy) => root.carryHand(dx, dy)
+        onCarryEnded: cancelled => root.letGo(cancelled)
+    }
 
     // The arrival. The keys start below the screen's edge and rise from it on
     // their own. They wait until the dock has left and given up its room, so
@@ -85,7 +380,7 @@ InputPanelWindow {
     property real carry: 0
     property bool arriving: false
     property bool seatWaitOver: false
-    readonly property bool seated: root.seatWaitOver
+    readonly property bool seated: root.seatWaitOver || root.floating
         || !BottomSurfaceCoordinator.surfacePresent
         || !BottomSurfaceCoordinator.regionReserving
         || BottomSurfaceCoordinator.besideDock
@@ -112,15 +407,21 @@ InputPanelWindow {
         return Math.max(140, Math.min(320, 3000 * distance / speed));
     }
 
+    // What the keys tell Kadunce: the room they will take. Floating, none.
+    function announceRest(height, duration) {
+        BottomSurfaceCoordinator.announceHeading(root.floating ? 0 : height, duration);
+    }
+
     function beginArrival() {
         thing.trace("arrival from below the edge");
         carryMotion.stop();
+        if (root.floating) root.goHome();
         root.carry = root.panelHeight;
         root.arriving = true;
         // Keys waiting for the dock to leave are on their way up, not at
         // rest, so the window above is not made shorter for the moment they
         // stand at the edge.
-        BottomSurfaceCoordinator.announceHeading(root.panelHeight, 700);
+        root.announceRest(root.panelHeight, 700);
         root.seatWaitOver = false;
         seatWait.restart();
         root.advanceArrival();
@@ -164,7 +465,7 @@ InputPanelWindow {
             root.leaveAfterDot = true;
             return;
         }
-        BottomSurfaceCoordinator.announceHeading(root.panelHeight - target, duration);
+        root.announceRest(root.panelHeight - target, duration);
         root.carryTo(target, duration, easing);
     }
 
@@ -405,7 +706,7 @@ InputPanelWindow {
         if (root.carry > 0) {
             root.travelTo(0, root.timed(240));
         } else {
-            BottomSurfaceCoordinator.announceHeading(root.panelHeight, 0);
+            root.announceRest(root.panelHeight, 0);
         }
         Qt.callLater(root.refreshInteractiveRegion);
     }
@@ -413,7 +714,13 @@ InputPanelWindow {
         thing.trace("keys window visible " + visible + ", carry " + Math.round(root.carry) + ", dot " + root.dotHandover
                     + ", hidden on screen " + (root.hiddenOnScreenAt > 0 ? (Date.now() - root.hiddenOnScreenAt) + " ms ago" : "no"));
         root.compositorShown = false;
+        if (!visible) {
+            floater.endCarry();
+            root.typingLine = null;
+            root.scrolling = false;
+        }
         if (visible) {
+            floater.listen();
             if (shownAgainInPlace()) {
                 resumeInPlace();
             } else {
@@ -454,7 +761,7 @@ InputPanelWindow {
         else precisionController.release();
     }
 
-    onPanelHeightChanged: Qt.callLater(refreshInteractiveRegion)
+    onPanelHeightChanged: if (!floating) Qt.callLater(refreshInteractiveRegion)
 
     Component.onCompleted: {
         if (shuffleProbePrecision > 0) precisionHeld = true;
@@ -477,6 +784,12 @@ InputPanelWindow {
         property: "keysDisplay"
         // The dock steps aside only for keys on its own display.
         value: root.Screen.name
+        restoreMode: Binding.RestoreNone
+    }
+    Binding {
+        target: BottomSurfaceCoordinator
+        property: "keysFloat"
+        value: root.floating
         restoreMode: Binding.RestoreNone
     }
     Binding {
@@ -600,10 +913,12 @@ InputPanelWindow {
 
     Rectangle {
         id: panel
-        x: root.sideGutter
-        y: root.height - height + root.carry
-        width: root.width - root.sideGutter * 2
+        parent: root.floating ? floater.contentItem : root.contentItem
+        x: root.floating ? 0 : root.sideGutter
+        y: root.floating ? floater.above + (1 - root.presence) * root.look.rise : root.height - height + root.carry
+        width: root.floating ? root.floatCard.width : root.width - root.sideGutter * 2
         height: root.panelHeight
+        opacity: root.floating ? root.presence : 1
         color: "transparent"
 
         // Rounded at the top only: the lower corners run past the screen's
@@ -612,11 +927,63 @@ InputPanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            height: parent.height + root.cardRadius
+            height: parent.height + (root.floating ? 0 : root.cardRadius)
             radius: root.cardRadius
-            color: root.colours.ground
+            visible: !root.scrolling
+            color: root.floating ? Qt.alpha(root.colours.ground, root.look.cardStrength) : root.colours.ground
             border.width: 1
-            border.color: root.colours.edge
+            border.color: root.floating ? root.colours.wash(root.look.cardLine) : root.colours.edge
+        }
+
+        // The strip: a line to carry the keys by, and floating, a corner at
+        // either end to resize them by. It starts a carry and no more: the
+        // hand is followed by the surface itself (KeysSurface).
+        Rectangle {
+            visible: !root.scrolling
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round((root.topStrip - height) / 2)
+            width: root.held && root.held.where === "strip" ? 64 : 44
+            height: 3
+            radius: 1.5
+            color: root.colours.ink
+            opacity: root.held && root.held.where === "strip" ? 1 : 0.5
+            Behavior on width { NumberAnimation { duration: root.timed(160) } }
+        }
+        Repeater {
+            model: root.floating ? ["left", "right"] : []
+            Item {
+                id: corner
+                required property string modelData
+                visible: !root.scrolling
+                x: modelData === "left" ? 6 : panel.width - width - 6
+                y: 6
+                width: 9
+                height: 9
+                clip: true
+                opacity: root.held && root.held.where === modelData ? 1 : 0.55
+                Rectangle {
+                    x: corner.modelData === "left" ? 0 : -width + corner.width
+                    width: 18
+                    height: 18
+                    radius: 6
+                    color: "transparent"
+                    border.width: 2
+                    border.color: root.colours.ink
+                }
+            }
+        }
+        MultiPointTouchArea {
+            z: 3
+            y: root.floating ? -root.look.grabAbove : 0
+            width: parent.width
+            height: root.topStrip - y - 2
+            maximumTouchPoints: 1
+            enabled: root.presence === 1
+            onPressed: points => {
+                const at = points[0];
+                root.takeHold(at.x < root.look.cornerWidth ? "left" : at.x > width - root.look.cornerWidth ? "right" : "strip",
+                              at.x, at.y + y);
+            }
         }
 
         Item {
@@ -641,6 +1008,14 @@ InputPanelWindow {
                 keyGap: root.keyGap
                 terminal: thing.contentPurpose === 12
                 colours: root.colours
+                pane: root.floating ? root.look.keyStrength : 0
+                paneLine: root.look.keyLine
+                labelStrength: root.floating ? root.look.labelStrength : 0.86
+                secondStrength: root.floating ? root.look.secondStrength : 0.45
+                resting: root.scrolling
+                // The top of the display, floating; docked, the room above
+                // the card always holds them.
+                ceiling: root.floating ? -(root.floatY + root.topStrip) : -Infinity
 
                 onKeyRequested: (key, text, modifiers) => root.deliver(key, text, modifiers)
                 onMetaRequested: {

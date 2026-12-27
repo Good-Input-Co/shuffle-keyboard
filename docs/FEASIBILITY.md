@@ -97,7 +97,7 @@ see where KWin placed the keys, so only the seat session catches that one.
 | Dependency | What breaks if it changes | Proved by |
 | --- | --- | --- |
 | KWin places an input panel again only when its committed input region changes, so the Keyboard shortens its region by a pixel for one frame to be placed again once a dock has given up its room (`InputPanelWindow::refreshInteractiveRegion`). | The keys sit a band's height above the screen's bottom edge. | `tests/verify-seat.sh` |
-| KWin tells a finger's place from the corner of the surface under it, names no surface with it, and falls back to the panel's corner where that surface takes no touch, so floating keys empty their touch area to be carried (`KeysSurface`). | Floating keys jump or lag as they are carried. | Not yet: needs a session with a touchscreen |
+| KWin tells a finger's place from the corner of the surface under it, names no surface with it, and falls back to the panel's corner where that surface takes no touch, so floating keys empty their touch area to be carried (`KeysSurface`). A pressed mouse it goes on telling from the surface pressed, wherever that surface moves. | Floating keys jump or lag as they are carried. | Not yet: needs a session with a touchscreen |
 | Qt's private `QWaylandDisplay` takes the keys' window out of its focus and puts it back, so a raise from the tray entry still types (`InputPanelWindow::reclaimFocus`). | Keys raised from the tray entry type nothing. | `tests/verify-raise.sh` |
 | Straight after signing in a raise shows nothing until a field has asked, and a field on a one-pixel overlay layer surface does ask (`ColdStartHold.qml`). | A tap on the tray entry straight after signing in shows no keys. | `tests/verify-raise.sh` |
 

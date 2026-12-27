@@ -14,7 +14,10 @@
 #include <memory>
 #include <qqmlintegration.h>
 
+struct wl_callback;
 struct wl_pointer;
+struct wl_registry;
+struct wl_seat;
 struct wl_surface;
 struct wl_touch;
 
@@ -64,9 +67,6 @@ public:
     Q_INVOKABLE void standPanel(const QPointF &corner, qreal since);
     bool carrying() const;
 
-    /// Listen to fingers and the mouse themselves, below Qt.
-    Q_INVOKABLE void listen();
-
     /**
      * Follow the finger or button that last landed, wherever it goes, until it
      * lifts. The surface takes no touch meanwhile, so KWin tells every place
@@ -106,6 +106,8 @@ private:
         bool fromPanel = false;
         /// The last place as it was told, and when it was so.
         QPointF told;
+        /// Where the surface the mouse is told from stands on the panel.
+        QPointF child;
         qreal at = 0;
     };
     static constexpr int MouseId = -1;
@@ -117,14 +119,24 @@ private:
 
     void landed(int id, wl_surface *surface, const QPointF &place);
     void movedTo(int id, const QPointF &place, uint32_t time);
-    /// The corner a place of that time was told from.
-    QPointF cornerFor(const Hand &hand) const;
+    /// The panel's corner at that time.
+    QPointF cornerFor(qreal at) const;
+    /// When something was told, on the clock monotonic() reads.
+    static qreal told(uint32_t time);
+    void pointed(const QPointF &place, uint32_t time);
+    void askWhenHeard(const QPoint &place);
     void lifted(int id, bool cancelled);
     void finishCarry(bool cancelled);
     void followCarrier();
     wl_surface *ownSurface() const;
     void applyTouchArea();
 
+    /// Fingers and the mouse are listened to themselves, below Qt, for as long
+    /// as the seat has them, whenever they come.
+    void findSeat();
+    void setUpSeat();
+    void followDevices(uint32_t devices);
+    void letGoOfFingers();
     static void setUpTouch(wl_touch *touch, KeysSurface *self);
     static void setUpPointer(wl_pointer *pointer, KeysSurface *self);
 
@@ -146,8 +158,14 @@ private:
     bool m_carrying = false;
     int m_areaAsked = 0;
     int m_areaTold = 0;
+    /// The mouse, on the display.
     QPointF m_pointerPlace;
+    /// Where the compositor has this surface, and what it has yet to answer.
+    QPoint m_placeHeard;
+    QList<std::pair<wl_callback *, QPoint>> m_placesSaid;
     wl_surface *m_pointerSurface = nullptr;
+    wl_registry *m_registry = nullptr;
+    wl_seat *m_seat = nullptr;
     wl_touch *m_touch = nullptr;
     wl_pointer *m_pointer = nullptr;
 };

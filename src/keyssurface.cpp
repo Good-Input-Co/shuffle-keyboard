@@ -16,6 +16,7 @@
 
 #include <wayland-client-protocol.h>
 
+#include <algorithm>
 #include <chrono>
 #include <utility>
 
@@ -126,17 +127,28 @@ KeysSurface::KeysSurface(QWindow *parent)
     m_follow.setInterval(0);
     connect(&m_follow, &QTimer::timeout, this, &KeysSurface::followCarrier);
     setFlag(Qt::FramelessWindowHint);
+    setFlag(Qt::WindowDoesNotAcceptFocus);
     setColor(Qt::transparent);
+    findSeat();
 }
 
 KeysSurface::~KeysSurface()
 {
     aimAt(nullptr);
     if (m_touch) {
-        wl_touch_destroy(m_touch);
+        wl_touch_release(m_touch);
     }
     if (m_pointer) {
-        wl_pointer_destroy(m_pointer);
+        wl_pointer_release(m_pointer);
+    }
+    for (const auto &said : std::as_const(m_placesSaid)) {
+        wl_callback_destroy(said.first);
+    }
+    if (m_seat) {
+        wl_seat_release(m_seat);
+    }
+    if (m_registry) {
+        wl_registry_destroy(m_registry);
     }
 }
 
@@ -201,12 +213,31 @@ void KeysSurface::setPlace(const QPoint &place)
     if (!parent || !child) {
         m_settle.stop();
         setPosition(place);
+        m_placeHeard = place;
         return;
     }
     wl_subsurface_set_position(child, place.x(), place.y());
     wl_surface_commit(parent);
+    askWhenHeard(place);
     wl_display_flush(waylandApplication()->display());
     m_settle.start();
+}
+
+void KeysSurface::askWhenHeard(const QPoint &place)
+{
+    // The compositor answers in the order it is told, so what it says of the
+    // mouse before this answer was told from the place before.
+    static const wl_callback_listener listener = {
+        .done =
+            [](void *data, wl_callback *callback, uint32_t) {
+                auto *self = static_cast<KeysSurface *>(data);
+                self->m_placeHeard = self->m_placesSaid.takeFirst().second;
+                wl_callback_destroy(callback);
+            },
+    };
+    wl_callback *callback = wl_display_sync(waylandApplication()->display());
+    m_placesSaid.append({callback, place});
+    wl_callback_add_listener(callback, &listener, this);
 }
 
 QPointF KeysSurface::panelCorner() const
@@ -226,14 +257,14 @@ void KeysSurface::standPanel(const QPointF &corner, qreal since)
     // places, so the last may have been told from the new corner already.
     const auto hand = m_hands.find(m_carrier);
     if (m_carrying && hand != m_hands.end() && hand->fromPanel) {
-        hand->now = cornerFor(*hand) + hand->told;
+        hand->now = cornerFor(hand->at) + hand->child + hand->told;
         m_follow.start();
     }
 }
 
-QPointF KeysSurface::cornerFor(const Hand &hand) const
+QPointF KeysSurface::cornerFor(qreal at) const
 {
-    return hand.at < m_cornerSince ? m_cornerBefore : m_panelCorner;
+    return at < m_cornerSince ? m_cornerBefore : m_panelCorner;
 }
 
 bool KeysSurface::carrying() const
@@ -277,21 +308,73 @@ void KeysSurface::followCarrier()
     }
 }
 
-void KeysSurface::listen()
+void KeysSurface::findSeat()
 {
     auto *application = waylandApplication();
-    if (!application || !application->seat()) {
+    if (!application) {
         return;
     }
-    // Asked for only where Qt has one: asking a seat for a touchscreen it has
-    // never had ends the connection.
-    if (!m_touch && application->touch()) {
-        m_touch = wl_seat_get_touch(application->seat());
+    static const wl_registry_listener listener = {
+        .global =
+            [](void *data, wl_registry *registry, uint32_t name, const char *interface, uint32_t version) {
+                auto *self = static_cast<KeysSurface *>(data);
+                if (!self->m_seat && qstrcmp(interface, wl_seat_interface.name) == 0) {
+                    // As far as a seat, a touchscreen and a mouse can be handed back.
+                    constexpr uint32_t Known = 5;
+                    self->m_seat = static_cast<wl_seat *>(wl_registry_bind(registry, name, &wl_seat_interface, std::min(version, Known)));
+                    self->setUpSeat();
+                }
+            },
+        .global_remove = [](void *, wl_registry *, uint32_t) { },
+    };
+    m_registry = wl_display_get_registry(application->display());
+    wl_registry_add_listener(m_registry, &listener, this);
+}
+
+void KeysSurface::setUpSeat()
+{
+    static const wl_seat_listener listener = {
+        .capabilities =
+            [](void *data, wl_seat *, uint32_t devices) {
+                static_cast<KeysSurface *>(data)->followDevices(devices);
+            },
+        .name = [](void *, wl_seat *, const char *) { },
+    };
+    wl_seat_add_listener(m_seat, &listener, this);
+}
+
+void KeysSurface::followDevices(uint32_t devices)
+{
+    // Said at the start and again whenever one comes or goes. What was given
+    // for a touchscreen or a mouse that left stays silent if it comes back, so
+    // it is given up and asked for anew. Never asked for before the seat has
+    // one, which would end the connection.
+    const bool touch = devices & WL_SEAT_CAPABILITY_TOUCH;
+    if (touch && !m_touch) {
+        m_touch = wl_seat_get_touch(m_seat);
         setUpTouch(m_touch, this);
+    } else if (!touch && m_touch) {
+        wl_touch_release(std::exchange(m_touch, nullptr));
+        letGoOfFingers();
     }
-    if (!m_pointer && application->pointer()) {
-        m_pointer = wl_seat_get_pointer(application->seat());
+    const bool pointer = devices & WL_SEAT_CAPABILITY_POINTER;
+    if (pointer && !m_pointer) {
+        m_pointer = wl_seat_get_pointer(m_seat);
         setUpPointer(m_pointer, this);
+    } else if (!pointer && m_pointer) {
+        wl_pointer_release(std::exchange(m_pointer, nullptr));
+        m_pointerSurface = nullptr;
+        lifted(MouseId, true);
+    }
+}
+
+void KeysSurface::letGoOfFingers()
+{
+    const QList<int> hands = m_hands.keys();
+    for (const int id : hands) {
+        if (id != MouseId) {
+            lifted(id, true);
+        }
     }
 }
 
@@ -313,13 +396,7 @@ void KeysSurface::setUpTouch(wl_touch *touch, KeysSurface *self)
         .frame = [](void *, wl_touch *) { },
         .cancel =
             [](void *data, wl_touch *) {
-                auto *self = static_cast<KeysSurface *>(data);
-                const QList<int> hands = self->m_hands.keys();
-                for (const int id : hands) {
-                    if (id != MouseId) {
-                        self->lifted(id, true);
-                    }
-                }
+                static_cast<KeysSurface *>(data)->letGoOfFingers();
             },
         .shape = [](void *, wl_touch *, int32_t, wl_fixed_t, wl_fixed_t) { },
         .orientation = [](void *, wl_touch *, int32_t, wl_fixed_t) { },
@@ -334,8 +411,7 @@ void KeysSurface::setUpPointer(wl_pointer *pointer, KeysSurface *self)
             [](void *data, wl_pointer *, uint32_t, wl_surface *surface, wl_fixed_t x, wl_fixed_t y) {
                 auto *self = static_cast<KeysSurface *>(data);
                 self->m_pointerSurface = surface;
-                self->m_pointerPlace = QPointF(wl_fixed_to_double(x), wl_fixed_to_double(y));
-                self->movedTo(MouseId, self->m_pointerPlace, 0);
+                self->pointed(QPointF(wl_fixed_to_double(x), wl_fixed_to_double(y)), 0);
             },
         .leave =
             [](void *data, wl_pointer *, uint32_t, wl_surface *) {
@@ -343,9 +419,7 @@ void KeysSurface::setUpPointer(wl_pointer *pointer, KeysSurface *self)
             },
         .motion =
             [](void *data, wl_pointer *, uint32_t time, wl_fixed_t x, wl_fixed_t y) {
-                auto *self = static_cast<KeysSurface *>(data);
-                self->m_pointerPlace = QPointF(wl_fixed_to_double(x), wl_fixed_to_double(y));
-                self->movedTo(MouseId, self->m_pointerPlace, time);
+                static_cast<KeysSurface *>(data)->pointed(QPointF(wl_fixed_to_double(x), wl_fixed_to_double(y)), time);
             },
         .button =
             [](void *data, wl_pointer *, uint32_t, uint32_t, uint32_t, uint32_t state) {
@@ -370,6 +444,19 @@ void KeysSurface::setUpPointer(wl_pointer *pointer, KeysSurface *self)
     wl_pointer_add_listener(pointer, &listener, self);
 }
 
+qreal KeysSurface::told(uint32_t time)
+{
+    // The clock's low half is all that is told of it, and 0 where nothing is.
+    const qreal now = monotonic();
+    return time == 0 ? now : now - static_cast<uint32_t>(static_cast<uint32_t>(static_cast<qint64>(now)) - time);
+}
+
+void KeysSurface::pointed(const QPointF &place, uint32_t time)
+{
+    m_pointerPlace = cornerFor(told(time)) + (m_pointerSurface == ownSurface() ? QPointF(m_placeHeard) : QPointF()) + place;
+    movedTo(MouseId, place, time);
+}
+
 void KeysSurface::landed(int id, wl_surface *surface, const QPointF &place)
 {
     if (!surface) {
@@ -381,9 +468,11 @@ void KeysSurface::landed(int id, wl_surface *surface, const QPointF &place)
     }
     Hand hand;
     hand.corner = m_panelCorner + (onKeys ? QPointF(m_place) : QPointF());
-    hand.start = hand.corner + place;
+    // The mouse's is known on the display already.
+    hand.start = id == MouseId ? place : hand.corner + place;
+    hand.fromPanel = id == MouseId;
     hand.now = hand.start;
-    hand.told = place;
+    hand.told = id == MouseId ? place - m_panelCorner : place;
     m_hands.insert(id, hand);
     m_latest = id;
 }
@@ -394,15 +483,25 @@ void KeysSurface::movedTo(int id, const QPointF &place, uint32_t time)
     if (found == m_hands.end()) {
         return;
     }
+    if (id == MouseId) {
+        // Pressed, it is told from the surface it was pressed on wherever it
+        // goes, and from the place the compositor has that surface at.
+        found->told = place;
+        found->at = told(time);
+        found->child = m_pointerSurface == ownSurface() ? QPointF(m_placeHeard) : QPointF();
+        found->now = m_pointerPlace;
+        if (id == m_carrier) {
+            m_follow.start();
+        }
+        return;
+    }
     // From the keys' corner until they stop hearing touches, then from the
     // panel's. A press on docked keys is told from the panel's throughout, but
     // that corner moves as they come off the edge.
     const QPointF fromLanding = found->corner + place;
     found->told = place;
-    // The clock's low half is all that is told of it, and 0 where nothing is.
-    const qreal now = monotonic();
-    found->at = time == 0 ? now : now - static_cast<uint32_t>(static_cast<uint32_t>(static_cast<qint64>(now)) - time);
-    const QPointF fromPanel = cornerFor(*found) + place;
+    found->at = told(time);
+    const QPointF fromPanel = cornerFor(found->at) + place;
     // Changed over, it stays so for the carry.
     if (m_carrying && nearer(found->now, fromLanding, fromPanel) != fromLanding) {
         found->fromPanel = true;
@@ -500,7 +599,6 @@ bool KeysSurface::event(QEvent *event)
         const bool handled = QQuickWindow::event(event);
         // The surface is made anew each time the keys are shown.
         if (event->type() == QEvent::Expose) {
-            listen();
             applyTouchArea();
         }
         return handled;

@@ -739,7 +739,6 @@ InputPanelWindow {
             floatMotion.stop();
         }
         if (visible) {
-            floater.listen();
             if (shownAgainInPlace()) {
                 resumeInPlace();
             } else {

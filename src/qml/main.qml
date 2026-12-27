@@ -752,11 +752,61 @@ InputPanelWindow {
     // text under Shift (Shift and an arrow selects), goes as a shortcut so
     // the compositor sees its modifiers; anything else is a key click.
     function deliver(key, text, modifiers) {
+        root.noteKey(key, text, modifiers);
         if (keyField.asShortcut(key, text, modifiers)) {
             thing.sendShortcut(key, modifiers);
         } else {
             inputEngine.InputContext.inputEngine.virtualKeyClick(key, text, modifiers);
         }
+    }
+
+    // What stands before the cursor, for the number on Delete.
+    TextBefore {
+        id: written
+        kept: !root.secret && !keyField.unsure
+        // What the field is comes after its text, so the text is heard again.
+        onKeptChanged: if (kept) heard(thing.textBefore())
+    }
+    property bool secret: false
+    // A key was sent since the application last said anything, so what it said
+    // of a selection may be past.
+    property bool keySince: false
+    function noteKey(key, text, modifiers) {
+        // A slide's own keys are read once, when it is over.
+        if (keyField.marks.running) return;
+        const selects = thing.selects() && !root.keySince;
+        const chord = (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+        if (!chord && key === Qt.Key_Backspace) written.deleted(selects);
+        else if (!chord && text !== "" && !/[\n\t]/.test(text)) written.typed(text);
+        else written.lost();
+        root.keySince = true;
+    }
+    function hearText() {
+        root.sharedText = thing.textBefore();
+        root.secret = thing.secret();
+        root.keySince = false;
+        if (keyField.marks.running) keyField.marks.heard(root.told(root.sharedText, thing.selects()));
+        else written.heard(root.sharedText);
+    }
+    // Right-to-left text is taken by the character, as Backspace takes it.
+    function told(before, selected) {
+        const whole = thing.wholeText(), rtl = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(whole);
+        return { steps: rtl ? Array.from(before).length : thing.steps(before), whole: whole, rtl: rtl, selected: selected };
+    }
+    function roomBefore() {
+        if (thing.fieldless) return null;
+        if (thing.selects() && !root.keySince) return root.told(thing.textToSelectionEnd(), true);
+        return written.text === null ? null : root.told(written.text, false);
+    }
+    function noteMarksGone(count) {
+        const text = written.text;
+        if (text === null) return;
+        const room = root.told(text, false);
+        // Past what is known, or from the end of a selection: only the
+        // application can say what is left.
+        if (keyField.marks.selected || count > room.steps) return written.lost();
+        const left = room.rtl ? Array.from(text).slice(0, -count).join("") : text.slice(0, thing.stepsBefore(text, count));
+        written.replaced(text.length - left.length, "");
     }
 
     // A capital is offered where a sentence begins, as the text before the
@@ -775,11 +825,14 @@ InputPanelWindow {
     Connections {
         target: thing
         function onTextBeforeChanged() {
-            root.sharedText = thing.textBefore();
+            root.hearText();
             Qt.callLater(root.offerCapital);
         }
+        function onFieldChanged() {
+            written.reset();
+        }
         function onContentPurposeChanged() {
-            root.sharedText = thing.textBefore();
+            root.hearText();
             Qt.callLater(root.offerCapital);
         }
     }
@@ -1153,6 +1206,7 @@ InputPanelWindow {
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;
                     inputEngine.InputContext.commit(". ", -1, 1);
+                    written.replaced(1, ". ");
                     return true;
                 }
                 previews: root.floating && (root.floatPhone || root.floatKey < place.keyForMm(root.look.previewUnderMm))
@@ -1169,6 +1223,10 @@ InputPanelWindow {
                 // The top of the display, floating; docked, the room above
                 // the card always holds them.
                 ceiling: root.floating ? -(root.floatY + root.topStrip) : -Infinity
+
+                marks.room: root.roomBefore
+                marks.answers: thing.sentences
+                marks.onTook: count => root.noteMarksGone(count)
 
                 onKeyRequested: (key, text, modifiers) => root.deliver(key, text, modifiers)
                 onMetaRequested: {

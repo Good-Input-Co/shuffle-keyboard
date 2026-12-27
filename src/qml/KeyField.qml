@@ -73,7 +73,7 @@ Item {
     // the keys go away, as a double-tapped Shift is Caps Lock.
     property bool controlLocked: false
     property bool altLocked: false
-    property int markCount: 0
+    readonly property int markCount: marks.count
     readonly property bool caretMoving: caretCount > 0
 
     signal keyRequested(int key, string text, int modifiers)
@@ -646,6 +646,7 @@ Item {
         const now = watch();
         typeWaiting();
         holdForOthers();
+        if (marks.lifting) marks.finish();
         // The key taken may be a neighbour of the one under the finger, which
         // still says when the finger has left.
         const under = keyAt(point.x, point.y);
@@ -694,10 +695,11 @@ Item {
             // Held first and slid after: the repeat stops where the count begins.
             if (!state.scrub && state.dx < -deleteStart) {
                 state.scrub = true;
+                marks.begin(state.repeating ? Date.now() : state.landed);
                 state.repeating = false;
             }
             if (state.scrub) {
-                setMarks(state.dx < -deleteStart ? Math.floor((-state.dx - deleteStart) / deleteStep) + 1 : 0);
+                marks.to(state.dx < -deleteStart ? Math.floor((-state.dx - deleteStart) / deleteStep) + 1 : 0);
             }
         }
         touchRevision += 1;
@@ -752,15 +754,10 @@ Item {
         if (key.kind === "delete" && state.scrub) {
             const quick = Date.now() - state.landed < 240 && state.dx < -wordFlick;
             if (quick) {
-                collapseMarks();
+                marks.drop();
                 deleteWord();
-            } else if (markCount > 0) {
-                if (counting) {
-                    for (let i = 0; i < markCount; ++i) sendStep(Qt.Key_Backspace, Qt.NoModifier);
-                } else {
-                    sendStep(Qt.Key_Backspace, Qt.NoModifier);
-                }
-                markCount = 0;
+            } else {
+                marks.lift();
             }
             return;
         }
@@ -772,7 +769,7 @@ Item {
         if (!state) return;
         finish(point.pointId);
         if (state.caret) endCaret(state);
-        if (state.scrub) collapseMarks();
+        if (state.scrub) marks.drop();
         if (state.popup) accentPopup = null;
         if (state.holding) letGoOfHeld(state);
         else returnLayer(state);
@@ -846,22 +843,10 @@ Item {
         if (state.mods !== Qt.NoModifier) clearOneShots();
     }
 
-    // Marks are a selection grown with Shift+Left, so the application shows
-    // exactly what lifting deletes. A terminal, or one that shares no text,
-    // has none, and they are counted.
-    property bool counting: false
-    function setMarks(count) {
-        if (markCount === 0) counting = terminal || silent;
-        count = Math.max(0, count);
-        if (!counting) {
-            for (let i = markCount; i < count; ++i) sendStep(Qt.Key_Left, Qt.ShiftModifier);
-            for (let i = markCount; i > count; --i) sendStep(Qt.Key_Right, Qt.ShiftModifier);
-        }
-        markCount = count;
-    }
-    function collapseMarks() {
-        if (!counting && markCount > 0) sendStep(Qt.Key_Right, Qt.NoModifier);
-        markCount = 0;
+    // What a slide on Delete marks.
+    readonly property DeleteMarks marks: DeleteMarks {
+        plain: field.terminal || field.silent
+        onStep: (key, modifiers) => field.sendStep(key, modifiers)
     }
 
     function showAccents(state) {

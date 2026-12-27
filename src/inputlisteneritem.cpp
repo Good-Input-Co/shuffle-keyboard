@@ -12,6 +12,7 @@
 #include "keysrequest.h"
 #include "logging.h"
 #include "plasmakeyboardsettings.h"
+#include "textsteps.h"
 
 #include "overlay/longpresstrigger.h"
 #include "overlay/overlaycontroller.h"
@@ -172,6 +173,7 @@ InputListenerItem::InputListenerItem()
         QGuiApplication::inputMethod()->reset();
     });
     connect(&m_input, &InputPlugin::contentTypeChanged, this, &InputListenerItem::contentPurposeChanged);
+    connect(&m_input, &InputPlugin::contextChanged, this, &InputListenerItem::fieldChanged);
     connect(&m_input, &InputPlugin::contextChanged, this, &InputListenerItem::contentPurposeChanged);
     connect(&m_input, &InputPlugin::surroundingTextChanged, this, &InputListenerItem::textBeforeChanged);
     connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, [this] {
@@ -296,6 +298,38 @@ QString InputListenerItem::textBefore() const
 bool InputListenerItem::sentences() const
 {
     return prose() && (uint32_t(m_input.contentHint()) & InputPlugin::content_hint_auto_capitalization);
+}
+
+bool InputListenerItem::secret() const
+{
+    return (uint32_t(m_input.contentHint()) & InputPlugin::content_hint_password) || m_input.contentPurpose() == InputPlugin::content_purpose_password;
+}
+
+bool InputListenerItem::selects() const
+{
+    return m_input.cursorPos() != m_input.anchorPos();
+}
+
+QString InputListenerItem::wholeText() const
+{
+    return m_input.surroundingText();
+}
+
+QString InputListenerItem::textToSelectionEnd() const
+{
+    const QByteArray text = m_input.surroundingText().toUtf8();
+    const auto end = std::max(m_input.cursorPos(), m_input.anchorPos());
+    return QString::fromUtf8(text.first(std::min<qsizetype>(end, text.size())));
+}
+
+int InputListenerItem::steps(const QString &text) const
+{
+    return cursorSteps(text);
+}
+
+int InputListenerItem::stepsBefore(const QString &text, int steps) const
+{
+    return stepsBack(text, steps);
 }
 
 bool InputListenerItem::fieldless() const

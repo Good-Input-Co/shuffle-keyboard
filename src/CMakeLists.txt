@@ -126,6 +126,8 @@ ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/DiacriticsOverlay.qml
     qml/OverlayWindow.qml
     qml/ColdStartHold.qml
+    qml/TextBefore.qml
+    qml/DeleteMarks.qml
 )
 ecm_finalize_qml_module(plasma-keyboard)
 

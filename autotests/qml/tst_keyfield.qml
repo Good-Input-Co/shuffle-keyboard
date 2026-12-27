@@ -53,7 +53,7 @@ Item {
             field.typed = "";
             field.typedAt = 0;
             field.lastSpace = 0;
-            field.markCount = 0;
+            field.marks.end();
             field.lastShiftTap = 0;
             sent.clear();
             hidden.clear();

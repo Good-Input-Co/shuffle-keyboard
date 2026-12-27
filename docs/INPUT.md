@@ -129,13 +129,15 @@ terminals included. A computer without a touchscreen has no trackpad mark.
 
 | Input | What happens |
 | --- | --- |
-| Drag left from Delete | The characters before the cursor are marked, one more for each step the finger moves. The key shows how many in place of its arrow. |
+| Drag left from Delete | The characters before the cursor are marked, one more for each step the finger moves. The key shows how many in place of its arrow. What was selected before is let go of, and its characters are counted first. |
+| Drag past the start of the text | The number stops there, and counts down as soon as the finger turns back. An emoji, an accented letter and a line break each count as one. |
 | Slide back toward Delete | Marks come off one step at a time. Back at the key, nothing is marked. |
 | Lift after a drag | The marked characters are deleted. |
 | Hold Delete, then drag left | The repeat stops and the count begins. |
 | Flick left from Delete | Deletes the word before the cursor, as Ctrl, Backspace does in that application, or Ctrl, W in a terminal. One character where the application shares no text, as Konsole does not. |
-| Drag in an application that does not share its text, such as a terminal | Nothing is marked: the count on the key says how many, and lifting sends that many Backspaces. |
-| Drag with no text field in use | Works as marking does in an application that takes it, and otherwise as one tap of Delete: Files goes back one folder. |
+| Drag in an application that does not share its text, such as a terminal | Nothing is marked: the count on the key says how many, and lifting sends that many Backspaces. Where its text starts isn't known, so the number goes on past it. |
+| Drag in an application that doesn't say where its cursor went, such as Firefox | The number stops at the start of the line. Delete then joins it to the line above, and the next drag goes on. |
+| Drag with no text field in use | Sends the same keys as marking and one Delete. An X11 application deletes what is marked. Shuffle's Files selects a file and stays in its folder; Dolphin selects one and goes back one folder. |
 
 ### A physical keyboard
 

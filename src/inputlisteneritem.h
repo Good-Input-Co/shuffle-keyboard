@@ -67,6 +67,18 @@ public:
 
     /// The text before the cursor, as far as the application shares it.
     Q_INVOKABLE QString textBefore() const;
+    /// The same, up to the end of what is selected.
+    Q_INVOKABLE QString textToSelectionEnd() const;
+    /// All the text the application shares, both sides of the cursor.
+    Q_INVOKABLE QString wholeText() const;
+    /// Whether anything is selected.
+    Q_INVOKABLE bool selects() const;
+    /// Whether the field is a password's.
+    Q_INVOKABLE bool secret() const;
+    /// The places a cursor stops at going back through a text, and where in
+    /// it the cursor stands after some of them.
+    Q_INVOKABLE int steps(const QString &text) const;
+    Q_INVOKABLE int stepsBefore(const QString &text, int steps) const;
     Q_INVOKABLE bool sendShortcut(int qtKey, int qtModifiers);
     Q_INVOKABLE bool triggerGlobalShortcut(int qtKey);
 
@@ -80,6 +92,8 @@ Q_SIGNALS:
     void keyNavigationReleased(int key);
     void contentPurposeChanged();
     void textBeforeChanged();
+    /// The text went to another field, or to none.
+    void fieldChanged();
 
 private:
     void watchCompositorKeys();

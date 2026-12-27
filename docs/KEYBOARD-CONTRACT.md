@@ -210,7 +210,9 @@ Editing is on the keys, not beside them:
   key block into a surface that moves the text cursor with arrow keys, so it
   works wherever arrow keys do, terminals included.
 - **The delete scrub.** A drag left from Delete marks characters to delete; a
-  flick left deletes a word.
+  flick left deletes a word. The number on the key is what is marked, wherever
+  the application says what stands before the cursor
+  (`src/qml/DeleteMarks.qml`).
 - **Modifier chords**: Ctrl, Z undoes and Ctrl, Shift, Z redoes, as the
   application defines them. A pending Shift, Ctrl or Alt reaches the
   application with every key that types no letter, Go, Tab, the space bar,
@@ -226,8 +228,10 @@ them changes a word already typed.
 
 A letter that lands between two keys goes to the likelier one. How likely comes
 from a table of how English letters follow one another (`src/nextletter/make.py`),
-fixed in the build: nothing typed is learned, kept or sent, and only the last
-two letters are looked at.
+fixed in the build, and only the last two letters are looked at for it. For the
+number on Delete, what stands before the cursor is held in memory while its
+field is written in (`src/qml/TextBefore.qml`), and never where a password may be
+asked for. Nothing typed is learned, stored or sent.
 
 There is no history scrub. [`INPUT.md`](INPUT.md) § Caret trackpad and
 § Delete give each input.

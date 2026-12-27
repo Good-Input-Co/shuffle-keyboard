@@ -46,6 +46,7 @@ drawn at either end as well.
 | Let floating keys go at the bottom edge | They dock there. While you hold them there, the place they will take is marked. |
 | Drag either corner of floating keys | They grow and shrink; the opposite corner stays. |
 | Double-tap the strip of floating keys | Small, or back to full size. |
+| Type on small floating keys | The letter shows again above your finger. |
 | Scroll the work beneath floating keys | Only their outlines show until it rests. |
 
 ### Keys
@@ -53,7 +54,14 @@ drawn at either end as well.
 | Input | What happens |
 | --- | --- |
 | Tap a letter, digit or mark | Types it as your finger lifts, or as soon as another finger lands, whichever comes first. Overlapping thumbs keep their order. |
-| Slide off a key before lifting | Nothing is typed, unless the slide is a flick down (§ Flicks). |
+| Slide from one character to another before lifting | Types the one you lift from. Off the characters nothing is typed. A slide down is a flick (§ Flicks). |
+| Slide from Shift to a letter | Types it as a capital. |
+| Slide from `123` to a symbol | Types it, and the letters return. |
+| Hold Shift, Ctrl, Alt or `123` and tap other keys | It applies to each of them, until you lift it. |
+| Begin a sentence | Shift lights by itself and the first letter is a capital. Tap Shift first for a small one. Not in passwords, addresses, numbers, terminals or the sign-in screen, and it can be turned off with `autoCapitalizationEnabled`. |
+| Tap the space bar twice quickly after a word | A full stop and a space, where the application shares its text with the Keyboard; two spaces elsewhere. |
+| Tap the space bar after a symbol, or tap `'` | Types it, and the letters return. Not in a terminal. |
+| Touch the edge of floating keys, beside a key | The nearest key's. |
 | Tap the same key twice quickly | Types it twice. |
 | Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below where floating keys have no room above. Slide to one and lift to type it; lift off them to type nothing. |
 | Hold any other key but Delete or the space bar | Types it once, as your finger lifts. There is no repeat. |

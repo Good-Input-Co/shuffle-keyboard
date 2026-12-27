@@ -19,6 +19,9 @@ QtObject {
     // A display that does not say how big it is.
     readonly property real assumedDensity: 4.4
 
+    // Keys smaller than this show the letter above the finger as well.
+    readonly property real previewUnderMm: 13
+
     // The gap between keys, the edge round them and the strip above them, each
     // from the key's side: [least, share, most].
     readonly property var gap: [4, 0.108, 10]

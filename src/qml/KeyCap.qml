@@ -34,6 +34,8 @@ Rectangle {
     property real secondStrength: 0.45
     // Only the outlines, while the work beneath is being scrolled.
     property bool resting: false
+    // The character shown again above the key, clear of the finger on it.
+    property bool preview: false
 
     // What the key draws as a finger works it, for the sealed sessions; off
     // unless org.shuffle.keyboard.feedback is enabled.
@@ -67,7 +69,8 @@ Rectangle {
     readonly property color ink: (locked || emphasised) ? colours.ground : paper
     readonly property bool hasSecondary: secondaryLabel.length > 0
 
-    Behavior on color { ColorAnimation { duration: 70 } }
+    // Lit at once, and gone softly.
+    Behavior on color { enabled: !root.down; ColorAnimation { duration: 70 } }
     Behavior on scale { NumberAnimation { duration: 55; easing.type: Easing.OutCubic } }
     Behavior on opacity { NumberAnimation { duration: 100 } }
 
@@ -105,6 +108,25 @@ Rectangle {
         width: Math.round(Math.max(18, Math.min(root.height * 0.36, 34)))
         height: width
         opacity: root.labelStrength * (1 - root.flick * 0.85)
+    }
+
+    Rectangle {
+        visible: root.preview
+        z: 1
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: -height - 4
+        width: Math.round(root.width * 1.2)
+        height: root.height
+        radius: root.radius
+        color: root.colours.raised
+        border.width: 1
+        border.color: root.colours.raisedEdge
+        Text {
+            anchors.centerIn: parent
+            text: root.flick > 0.5 ? root.secondaryLabel : root.label
+            color: root.colours.ink
+            font.pixelSize: Math.round(parent.height * 0.56)
+        }
     }
 
     // The Tette Dot.

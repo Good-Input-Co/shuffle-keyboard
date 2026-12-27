@@ -195,6 +195,11 @@ Editing is on the keys, not beside them:
   until tapped again or the keys go away. Keys reach the application being
   typed into; the desktop's own shortcuts, such as Alt+Tab, do not hear them.
 
+Writing has the habits a phone teaches: a capital at the start of a sentence,
+two spaces for a full stop, a slide to the right key, and the letters back after
+a symbol. They rest on what the application says of its text field, and none of
+them changes a word already typed.
+
 There is no history scrub. [`INPUT.md`](INPUT.md) § Caret trackpad and
 § Delete give each input.
 

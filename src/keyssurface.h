@@ -10,6 +10,8 @@
 #include <QPointer>
 #include <QQuickWindow>
 #include <QRect>
+#include <QTimer>
+#include <memory>
 #include <qqmlintegration.h>
 
 struct wl_pointer;
@@ -40,7 +42,10 @@ class KeysSurface : public QQuickWindow
     /// The part that takes touches, in this surface's own coordinates.
     Q_PROPERTY(QRect touchArea READ touchArea WRITE setTouchArea NOTIFY touchAreaChanged)
     /// Where the panel's own corner stands on the display.
-    Q_PROPERTY(QPointF panelCorner READ panelCorner WRITE setPanelCorner NOTIFY panelCornerChanged)
+    Q_PROPERTY(QPointF panelCorner READ panelCorner NOTIFY panelCornerChanged)
+    /// Where this surface stands, from the panel's corner. Moved by this, not
+    /// by x and y, which Qt draws a frame for each time.
+    Q_PROPERTY(QPoint place READ place WRITE setPlace NOTIFY placeChanged)
     Q_PROPERTY(bool carrying READ carrying NOTIFY carryingChanged)
 
 public:
@@ -51,8 +56,12 @@ public:
     void setPanel(QQuickWindow *panel);
     QRect touchArea() const;
     void setTouchArea(const QRect &area);
+    QPoint place() const;
+    void setPlace(const QPoint &place);
     QPointF panelCorner() const;
-    void setPanelCorner(const QPointF &corner);
+    /// The panel has stood at this corner since then, on the clock touches are
+    /// told by; 0 for now.
+    Q_INVOKABLE void standPanel(const QPointF &corner, qreal since);
     bool carrying() const;
 
     /// Listen to fingers and the mouse themselves, below Qt.
@@ -75,6 +84,7 @@ public:
 Q_SIGNALS:
     void panelChanged();
     void touchAreaChanged();
+    void placeChanged();
     void panelCornerChanged();
     void carryingChanged();
     /// How far the hand has come since the carry began.
@@ -94,15 +104,21 @@ private:
         QPointF corner;
         /// Told from the panel's corner now, whatever it landed on.
         bool fromPanel = false;
-        /// The last place as it was told, and the longest step between two
-        /// told from the panel since the panel last moved.
+        /// The last place as it was told, and when it was so.
         QPointF told;
-        QPointF longestStep;
+        qreal at = 0;
     };
     static constexpr int MouseId = -1;
 
+    struct Target;
+    class TellTouchArea;
+    /// The surface words about the touch area go to; null once it is ending.
+    void aimAt(wl_surface *surface);
+
     void landed(int id, wl_surface *surface, const QPointF &place);
-    void movedTo(int id, const QPointF &place);
+    void movedTo(int id, const QPointF &place, uint32_t time);
+    /// The corner a place of that time was told from.
+    QPointF cornerFor(const Hand &hand) const;
     void lifted(int id, bool cancelled);
     void finishCarry(bool cancelled);
     void followCarrier();
@@ -113,8 +129,15 @@ private:
     static void setUpPointer(wl_pointer *pointer, KeysSurface *self);
 
     QPointer<QQuickWindow> m_panel;
+    std::shared_ptr<Target> m_target;
+    QPoint m_place;
+    QTimer m_settle;
+    QTimer m_follow;
     QRect m_touchArea;
     QPointF m_panelCorner;
+    /// Where the panel stood before, and when it left there.
+    QPointF m_cornerBefore;
+    qreal m_cornerSince = 0;
     QHash<int, Hand> m_hands;
     /// Where each touch the keys read was last, from the panel's corner.
     QHash<int, QPointF> m_read;

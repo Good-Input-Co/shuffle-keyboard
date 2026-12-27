@@ -27,6 +27,9 @@ class InputListenerItem : public QQuickItem
     Q_PROPERTY(QVirtualKeyboardInputEngine *engine READ engine WRITE setEngine)
     Q_PROPERTY(bool keyboardNavigationActive MEMBER m_keyboardNavigationActive)
     Q_PROPERTY(int contentPurpose READ contentPurpose NOTIFY contentPurposeChanged)
+    /// Whether the field takes writing: not a password, an address, a number
+    /// or a command, and not the sign-in screen's name.
+    Q_PROPERTY(bool prose READ prose NOTIFY contentPurposeChanged)
 
     /**
      * Controller for overlay popups (diacritics, emoji, text expansion).
@@ -52,7 +55,10 @@ public:
      */
     OverlayController *overlayController() const;
     int contentPurpose() const;
+    bool prose() const;
 
+    /// The text before the cursor, as far as the application shares it.
+    Q_INVOKABLE QString textBefore() const;
     Q_INVOKABLE bool sendShortcut(int qtKey, int qtModifiers);
     Q_INVOKABLE bool triggerGlobalShortcut(int qtKey);
 
@@ -65,6 +71,7 @@ Q_SIGNALS:
     void keyNavigationPressed(int key);
     void keyNavigationReleased(int key);
     void contentPurposeChanged();
+    void textBeforeChanged();
 
 private:
     void watchCompositorKeys();

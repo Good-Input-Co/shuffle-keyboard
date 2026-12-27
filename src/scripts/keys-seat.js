@@ -22,7 +22,8 @@ function tell(panel) {
         x: frame.x + frame.width / 2 - display.x,
         y: frame.y + frame.height - display.y,
         width: display.width,
-        height: display.height
+        height: display.height,
+        at: Date.now()
     }));
 }
 function watch(window) {

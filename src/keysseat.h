@@ -44,6 +44,9 @@ class KeysSeat : public QObject, protected QDBusContext
     Q_PROPERTY(QSizeF size READ size NOTIFY seatChanged)
     Q_PROPERTY(qreal pixelDensity READ pixelDensity NOTIFY seatChanged)
     Q_PROPERTY(QPointF seat READ seat NOTIFY seatChanged)
+    /// When KWin stood the panel there, on the clock touches are told by; 0
+    /// where it has not said.
+    Q_PROPERTY(qreal since READ since NOTIFY seatChanged)
 
 public:
     explicit KeysSeat(QObject *parent = nullptr);
@@ -59,6 +62,7 @@ public:
     /// Logical pixels to the millimetre, 0 if the display does not say.
     qreal pixelDensity() const;
     QPointF seat() const;
+    qreal since() const;
 
     /// Reads what the script said. False for anything that is not a panel
     /// standing at the bottom centre of a display.
@@ -91,4 +95,9 @@ private:
     QString m_output;
     QSizeF m_size;
     QPointF m_seat;
+    qreal m_since = 0;
+    /// The last word that named a display Qt does not know, or knows as
+    /// another size: a display that has just come or changed.
+    QString m_early;
+    void displayChanged();
 };

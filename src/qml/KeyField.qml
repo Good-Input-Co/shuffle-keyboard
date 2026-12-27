@@ -20,6 +20,17 @@ Item {
     // An application that does not share its text: the delete scrub counts on
     // the key instead of selecting, and a word goes with Ctrl+W.
     property bool terminal: false
+    // Words are being written, not a password, an address or a command: two
+    // spaces make a full stop, and a space after a symbol returns the letters.
+    property bool prose: false
+    // Puts a full stop and a space in place of the space before the cursor, in
+    // one step: a Backspace could reach the application after what follows it.
+    // False where the application does not share its text.
+    property var endSentence: () => false
+    // Show the character over the finger, where it covers the key.
+    property bool previews: false
+    // How far past the field's sides and foot a touch still finds its key.
+    property real reach: 0
     // The colours every key, pop-up and panel in the field is drawn with. The
     // window gives the theme's; a field on its own is drawn dark.
     property KeysPalette colours: KeysPalette {}
@@ -36,6 +47,10 @@ Item {
 
     property string activeLayer: "letters"
     property bool shiftActive: false
+    // Shift lit for the start of a sentence, not asked for by a finger: it
+    // capitalises a letter and does nothing else.
+    property bool shiftOffered: false
+    readonly property bool shiftAsked: shiftActive && !shiftOffered
     property bool capsActive: false
     property bool controlActive: false
     property bool altActive: false
@@ -60,6 +75,8 @@ Item {
     // finishes growing, so a thumb rolling as it lifts types the key itself.
     readonly property real flickDistance: rowHeight * 0.45
     readonly property real slideSlop: unitWidth * 0.1
+    // A finger is still on its key until this far past the edge.
+    readonly property real leaveSlop: unitWidth * 0.25
     readonly property real caretSlide: unitWidth * 0.22
     readonly property real caretStepX: unitWidth * 0.15
     readonly property real caretStepY: rowHeight * 0.42
@@ -72,6 +89,8 @@ Item {
     readonly property int arrowHold: 430
     // Between two looks at the fingers; anything longer is a stall.
     readonly property int longestFrame: 100
+    readonly property int doubleTap: 350
+    readonly property int doubleSpace: 700
 
     // Each mark's ANSI shift, typed by Shift and by a flick down.
     readonly property var ansiShift: ({
@@ -172,6 +191,10 @@ Item {
     // A finger belongs to the key whose cell it lands in, gaps included.
     function keyAt(x, y) {
         const half = keyGap / 2;
+        if (reach > 0) {
+            if (x > -reach - half && x < width + reach + half) x = Math.max(0, Math.min(width - 1, x));
+            if (y > height - 1 && y < height + reach + half) y = height - 1;
+        }
         for (const key of keys) {
             if (x >= key.x - half && x < key.x + key.w + half && y >= key.y - half && y < key.y + key.h + half) {
                 return key;
@@ -195,30 +218,68 @@ Item {
         const code = text.toUpperCase().codePointAt(0);
         return code > 0xffff ? Qt.Key_unknown : code;
     }
+    // Shift, Ctrl and Alt under a finger stay until it lifts; tapped, they are
+    // for one key.
+    property var held: ({})
     function clearOneShots() {
-        shiftActive = false;
-        controlActive = false;
-        altActive = false;
+        shiftActive = held.shift === true;
+        shiftOffered = false;
+        controlActive = held.ctrl === true;
+        altActive = held.alt === true;
+        lastShiftTap = 0;
+    }
+    // The window says whether a sentence begins at the cursor.
+    function offerCapital(begins) {
+        if (begins && activeLayer === "letters" && !shiftActive && !capsActive && !controlActive && !altActive
+                && !controlLocked && !altLocked) {
+            shiftOffered = true;
+            shiftActive = true;
+        } else if (!begins && shiftOffered) {
+            shiftOffered = false;
+            shiftActive = false;
+        }
+    }
+    // Whether a sentence begins after this text: at its start, on a new line,
+    // or past a space after a full stop, a question or an exclamation mark,
+    // with any closing quote or bracket between.
+    function beginsSentence(before) {
+        return /(^|\n)\s*$/.test(before) || /[.!?…]["'”’)\]]*\s+$/.test(before);
     }
     // A character key. A flick types its character as it is and leaves a
     // pending Shift pending.
     function typeCharacter(ch, flicked) {
         const letter = /^[a-z]$/.test(ch);
         const upper = letter && !flicked && (shiftActive !== capsActive);
-        const shiftedMark = !flicked && shiftActive && ansiShift[ch] !== undefined;
+        const shiftedMark = !flicked && shiftAsked && ansiShift[ch] !== undefined;
         const text = shiftedMark ? ansiShift[ch] : (upper ? ch.toUpperCase() : ch);
         keyRequested(keyCodeFor(text), text, modifierMask(upper || shiftedMark));
-        controlActive = false;
-        altActive = false;
-        if (!flicked) shiftActive = false;
+        const pending = flicked && shiftAsked;
+        clearOneShots();
+        if (pending) shiftActive = true;
+        typed = (typed + text).slice(-2);
+        // One mark in the middle of a word, as in don't.
+        if (prose && activeLayer === "symbols" && text === "'") activeLayer = "letters";
+    }
+    // The last two characters typed with nothing else between.
+    property string typed: ""
+    property real lastSpace: 0
+    function typeSpace() {
+        const now = Date.now();
+        const twice = prose && now - lastSpace < doubleSpace && /[^\s.,:;!?…(\[{-] $/.test(typed);
+        lastSpace = twice ? 0 : now;
+        if (twice && endSentence()) typed = ". ";
+        else typeCharacter(" ", false);
+        if (prose && activeLayer === "symbols") activeLayer = "letters";
     }
     function typeText(text) {
         keyRequested(keyCodeFor(text), text, modifierMask(text !== text.toLowerCase()));
         clearOneShots();
+        typed = (typed + text).slice(-2);
     }
     function sendSpecial(key, text) {
-        keyRequested(key, text, modifierMask(shiftActive));
+        keyRequested(key, text, modifierMask(shiftAsked));
         clearOneShots();
+        typed = "";
     }
     // A key leaves as a key press with its modifiers held whenever a modifier
     // must reach the application: any Ctrl or Alt chord, and Shift with a key
@@ -231,6 +292,7 @@ Item {
     // Keys the gestures send step by step, which leave the modifiers alone.
     function sendStep(key, modifiers) {
         keyRequested(key, "", modifiers);
+        typed = "";
     }
     function deleteOne() {
         sendSpecial(Qt.Key_Backspace, "");
@@ -244,16 +306,19 @@ Item {
     }
     function tapShift() {
         const now = Date.now();
+        const twice = now - lastShiftTap < doubleTap;
+        lastShiftTap = now;
+        shiftOffered = false;
         if (capsActive) {
             capsActive = false;
             shiftActive = false;
-        } else if (shiftActive && now - lastShiftTap < 350) {
+            lastShiftTap = 0;
+        } else if (twice) {
             shiftActive = false;
             capsActive = true;
         } else {
             shiftActive = !shiftActive;
         }
-        lastShiftTap = now;
     }
     property real lastShiftTap: 0
 
@@ -262,7 +327,7 @@ Item {
         if (controlLocked) {
             controlLocked = false;
             controlActive = false;
-        } else if (controlActive && now - lastControlTap < 350) {
+        } else if (controlActive && now - lastControlTap < doubleTap) {
             controlActive = false;
             controlLocked = true;
         } else {
@@ -277,7 +342,7 @@ Item {
         if (altLocked) {
             altLocked = false;
             altActive = false;
-        } else if (altActive && now - lastAltTap < 350) {
+        } else if (altActive && now - lastAltTap < doubleTap) {
             altActive = false;
             altLocked = true;
         } else {
@@ -298,8 +363,8 @@ Item {
         switch (key.kind) {
         case "char": typeCharacter(key.ch, false); break;
         case "space":
-            if (shiftActive) sendSpecial(Qt.Key_Space, " ");
-            else typeCharacter(" ", false);
+            if (shiftAsked) sendSpecial(Qt.Key_Space, " ");
+            else typeSpace();
             break;
         case "esc": sendSpecial(Qt.Key_Escape, ""); break;
         case "tab": sendSpecial(Qt.Key_Tab, ""); break;
@@ -335,7 +400,7 @@ Item {
         void touchRevision;
         for (const id in touches) {
             const state = touches[id];
-            if (state.key && state.key.id === keyId && !state.done) return state;
+            if (state.key && state.key.id === keyId && (!state.done || state.holding) && !state.off) return state;
         }
         return null;
     }
@@ -372,23 +437,101 @@ Item {
         return now;
     }
 
-    function press(point) {
-        const now = watch();
-        // A finger landing types whatever character another is still on, so
-        // overlapping thumbs keep their order.
+    // Types whatever character a finger is still on, so overlapping thumbs
+    // keep their order.
+    function typeWaiting() {
         for (const id in touches) {
             const other = touches[id];
-            if (other.done || !other.key) continue;
+            if (other.done || other.off || !other.key) continue;
             if ((other.key.kind === "char" && !other.popup && other.dy < flickDistance * 0.4)
                     || (other.key.kind === "space" && !other.caret && Math.abs(other.dx) < caretSlide)) {
                 activate(other.key);
                 other.done = true;
+                returnLayer(other);
             }
         }
+    }
+    // Shift, Ctrl, Alt or 123 with another finger landing is held for it, and
+    // for as long as it stays down, as on any keyboard.
+    function holdForOthers() {
+        for (const id in touches) {
+            const other = touches[id];
+            if (other.done || !other.key || other.flick >= 0.4) continue;
+            const kind = other.key.kind;
+            if (kind === "shift" || kind === "ctrl" || kind === "alt") {
+                held[kind] = true;
+                if (kind === "shift") {
+                    shiftOffered = false;
+                    shiftActive = true;
+                } else if (kind === "ctrl") {
+                    controlActive = true;
+                } else {
+                    altActive = true;
+                }
+            } else if (kind === "num") {
+                turnLayer(other);
+            } else {
+                continue;
+            }
+            other.done = true;
+            other.holding = kind;
+        }
+    }
+    function letGoOfHeld(state) {
+        typeWaiting();
+        if (state.holding === "num") {
+            returnLayer(state);
+            return;
+        }
+        delete held[state.holding];
+        clearOneShots();
+    }
+    // 123 held or slid off shows its layer until the finger lifts.
+    function turnLayer(state) {
+        state.layerBefore = activeLayer;
+        activeLayer = activeLayer === "letters" ? "symbols" : "letters";
+        clearOneShots();
+    }
+    function returnLayer(state) {
+        if (state.layerBefore) activeLayer = state.layerBefore;
+        state.layerBefore = "";
+    }
+
+    // A finger that leaves a character key takes the one it comes to, so a
+    // wrong landing is put right by sliding. From Shift it takes a capital,
+    // and from 123 a symbol. Off the characters it takes nothing.
+    function slide(state, point) {
+        const kind = state.key.kind;
+        if (!state.slid && !(kind === "char" || kind === "shift" || (kind === "num" && activeLayer !== "emoji"))) return;
+        if (!state.off && inside(state.key, point.x, point.y, leaveSlop)) return;
+        if (!state.slid && kind === "num") turnLayer(state);
+        if (!state.slid && kind === "shift") {
+            shiftOffered = false;
+            shiftActive = true;
+            state.fromShift = true;
+        }
+        state.slid = true;
+        state.flick = 0;
+        const key = keyAt(point.x, point.y);
+        state.off = !key || key.kind !== "char";
+        if (state.off) return;
+        state.key = key;
+        state.x0 = point.x;
+        state.y0 = point.y;
+        state.dx = 0;
+        state.dy = 0;
+        state.t0 = Date.now();
+    }
+
+    function press(point) {
+        const now = watch();
+        typeWaiting();
+        holdForOthers();
         const key = keyAt(point.x, point.y);
         const state = { key: key, x0: point.x, y0: point.y, lx: point.x, ly: point.y, dx: 0, dy: 0,
                         landed: now, t0: now, cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
-                        repeating: false, nextRepeat: 0, repeats: 0, popup: false, done: !key };
+                        repeating: false, nextRepeat: 0, repeats: 0, popup: false, done: !key,
+                        slid: false, off: false, fromShift: false, holding: "", layerBefore: "" };
         if (key && key.kind === "space" && point.x >= markRect.x) state.done = true;
         touches[point.pointId] = state;
         activeCount += 1;
@@ -406,8 +549,11 @@ Item {
 
         if (state.popup) {
             pickAccent(point.x);
-        } else if (flickable(state.key) && !state.repeating) {
-            state.flick = flickProgress(state);
+        } else if (state.slid) {
+            slide(state, point);
+        } else if ((flickable(state.key) || kind === "shift") && !state.repeating) {
+            state.flick = flickable(state.key) ? flickProgress(state) : 0;
+            if (state.flick === 0) slide(state, point);
         } else if (kind === "space") {
             if (!state.caret && Math.abs(state.dx) > caretSlide) beginCaret(state);
             if (state.caret) {
@@ -433,11 +579,15 @@ Item {
         const state = touches[point.pointId];
         if (!state) return;
         finish(point.pointId);
+        if (state.holding) {
+            letGoOfHeld(state);
+            return;
+        }
         if (state.done) return;
         const key = state.key;
         // A flickable key keeps a lift short of a flick below it, so a thumb
         // rolling down as it lifts types the key rather than nothing.
-        const within = inside(key, point.x, point.y, slideSlop)
+        const within = inside(key, point.x, point.y, key.kind === "char" ? leaveSlop : slideSlop)
                     || (flickable(key) && point.y > key.y && point.y <= key.y + key.h + flickDistance
                         && inside(key, point.x, key.y, slideSlop));
 
@@ -449,6 +599,14 @@ Item {
             const onAccents = popup && point.y >= Math.min(popup.y, key.y) - slideSlop
                            && point.y <= Math.max(popup.y + popup.cellHeight + popup.pad * 2, key.y + key.h) + slideSlop;
             if (onAccents && popup.pick >= 0) typeText(popup.chars[popup.pick]);
+            else if (state.fromShift) clearOneShots();
+            returnLayer(state);
+            return;
+        }
+        if (state.slid) {
+            if (!state.off) activate(key);
+            else if (state.fromShift) clearOneShots();
+            returnLayer(state);
             return;
         }
         if (state.repeating) return;
@@ -487,6 +645,9 @@ Item {
         if (state.caret) endCaret(state);
         if (state.scrub) collapseMarks();
         if (state.popup) accentPopup = null;
+        if (state.holding) letGoOfHeld(state);
+        else returnLayer(state);
+        if (state.fromShift) clearOneShots();
     }
 
     function finish(pointId) {
@@ -500,7 +661,7 @@ Item {
         const now = watch();
         for (const id in touches) {
             const state = touches[id];
-            if (state.done) continue;
+            if (state.done || state.off) continue;
             const held = now - state.t0;
             const still = Math.hypot(state.dx, state.dy) < caretSlide;
             const kind = state.key.kind;
@@ -545,7 +706,8 @@ Item {
     // started the slide.
     function beginCaret(state) {
         state.caret = true;
-        state.mods = modifierMask(shiftActive);
+        state.mods = modifierMask(shiftAsked);
+        typed = "";
         caretCount += 1;
     }
     function endCaret(state) {
@@ -694,6 +856,10 @@ Item {
                     || (modelData.kind === "alt" && field.altLocked)
             emphasised: modelData.kind === "enter"
             quiet: field.caretMoving
+            // Over its neighbours, for what it shows above itself.
+            z: down ? 1 : 0
+            preview: field.previews && modelData.kind === "char" && down && field.accentPopup === null
+                     && modelData.y - height - 4 >= field.ceiling
 
             Accessible.role: Accessible.Button
             Accessible.name: field.spokenFor(modelData)
@@ -721,12 +887,19 @@ Item {
     MultiPointTouchArea {
         id: surface
         anchors.fill: parent
+        anchors.leftMargin: -field.reach
+        anchors.rightMargin: -field.reach
+        anchors.bottomMargin: -field.reach
         z: 1
         maximumTouchPoints: 10
-        onPressed: points => { for (const point of points) field.press(point); }
-        onUpdated: points => { for (const point of points) field.move(point); }
-        onReleased: points => { for (const point of points) field.release(point); }
-        onCanceled: points => { for (const point of points) field.cancel(point); }
+        // The field's own coordinates, whatever the reach.
+        function told(point): var {
+            return { pointId: point.pointId, x: point.x - field.reach, y: point.y };
+        }
+        onPressed: points => { for (const point of points) field.press(told(point)); }
+        onUpdated: points => { for (const point of points) field.move(told(point)); }
+        onReleased: points => { for (const point of points) field.release(told(point)); }
+        onCanceled: points => { for (const point of points) field.cancel(told(point)); }
     }
 
     // Emoji stand on one pane, as the keys they replace each stand on theirs.

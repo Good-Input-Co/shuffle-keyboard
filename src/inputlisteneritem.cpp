@@ -29,6 +29,7 @@
 #include <QTextFormat>
 #include <QTimer>
 
+#include <algorithm>
 #include <execinfo.h>
 #include <set>
 
@@ -171,6 +172,8 @@ InputListenerItem::InputListenerItem()
         QGuiApplication::inputMethod()->reset();
     });
     connect(&m_input, &InputPlugin::contentTypeChanged, this, &InputListenerItem::contentPurposeChanged);
+    connect(&m_input, &InputPlugin::contextChanged, this, &InputListenerItem::contentPurposeChanged);
+    connect(&m_input, &InputPlugin::surroundingTextChanged, this, &InputListenerItem::textBeforeChanged);
     connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, [this] {
         const bool visible = QGuiApplication::inputMethod()->isVisible();
         writeTrace(QStringLiteral("Qt input method visible=%1, window visible=%2").arg(visible ? 1 : 0).arg(window()->isVisible() ? 1 : 0));
@@ -261,6 +264,33 @@ InputListenerItem::InputListenerItem()
 int InputListenerItem::contentPurpose() const
 {
     return static_cast<int>(m_input.contentPurpose());
+}
+
+bool InputListenerItem::prose() const
+{
+    static const bool greeter = qEnvironmentVariable("XDG_SESSION_CLASS") == QLatin1String("greeter");
+    if (greeter || !m_input.hasContext()) {
+        return false;
+    }
+    constexpr uint32_t notWriting = InputPlugin::content_hint_password | InputPlugin::content_hint_lowercase;
+    if (uint32_t(m_input.contentHint()) & notWriting) {
+        return false;
+    }
+    switch (m_input.contentPurpose()) {
+    case InputPlugin::content_purpose_normal:
+    case InputPlugin::content_purpose_alpha:
+    case InputPlugin::content_purpose_name:
+        return true;
+    default:
+        return false;
+    }
+}
+
+QString InputListenerItem::textBefore() const
+{
+    const QByteArray text = m_input.surroundingText().toUtf8();
+    const auto cursor = std::min(m_input.cursorPos(), m_input.anchorPos());
+    return QString::fromUtf8(text.first(std::min<qsizetype>(cursor, text.size())));
 }
 
 OverlayController *InputListenerItem::overlayController() const

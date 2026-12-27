@@ -18,6 +18,9 @@ if(PlasmaWaylandProtocols_FOUND)
     target_compile_definitions(plasma-keyboard PRIVATE SHUFFLE_KEYBOARD_FAKE_INPUT)
 endif()
 
+target_compile_definitions(plasma-keyboard PRIVATE
+    SHUFFLE_KEYBOARD_SEAT_SCRIPT="${KDE_INSTALL_FULL_DATADIR}/shuffle-keyboard/scripts/keys-seat.js")
+
 target_sources(plasma-keyboard PRIVATE
     main.cpp
     inputpanelintegration.cpp

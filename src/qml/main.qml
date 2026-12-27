@@ -339,8 +339,7 @@ InputPanelWindow {
         id: landing
         panel: root
         visible: root.visible && root.floating
-        x: Math.round(root.sideGutter - seat.seat.x)
-        y: Math.round(seat.size.height - sizing.panelHeight - seat.seat.y)
+        place: Qt.point(Math.round(root.sideGutter - seat.seat.x), Math.round(seat.size.height - sizing.panelHeight - seat.seat.y))
         width: root.overDock ? Math.max(1, seat.size.width - root.sideGutter * 2) : 1
         height: root.overDock ? sizing.panelHeight : 1
         Rectangle {
@@ -357,14 +356,14 @@ InputPanelWindow {
     KeysSurface {
         id: floater
         panel: root
-        panelCorner: root.floating ? Qt.point(seat.seat.x - 1, seat.seat.y - 2)
-                                   : Qt.point((seat.size.width - root.width) / 2, seat.size.height - root.height)
+        readonly property point corner: root.floating ? Qt.point(seat.seat.x - 1, seat.seat.y - 2)
+                                                      : Qt.point((seat.size.width - root.width) / 2, seat.size.height - root.height)
+        onCornerChanged: standPanel(corner, root.floating ? seat.since : 0)
         // Room above for the strip's reach and the accents, and below for the
         // rise as they appear.
         readonly property real above: Math.ceil(Math.max(root.rowHeight * 0.8 + 24, root.look.grabAbove))
         visible: landing.visible
-        x: Math.round(root.floatX - seat.seat.x)
-        y: Math.round(root.floatY - seat.seat.y) - above
+        place: Qt.point(Math.round(root.floatX - seat.seat.x), Math.round(root.floatY - seat.seat.y) - above)
         width: Math.ceil(root.floatCard.width)
         height: above + Math.ceil(root.floatCard.height + root.look.rise)
         touchArea: Qt.rect(0, above - root.look.grabAbove, width, Math.ceil(root.floatCard.height) + root.look.grabAbove)
@@ -674,6 +673,23 @@ InputPanelWindow {
         }
     }
 
+    // A capital is offered where a sentence begins, as the text before the
+    // cursor says it does. It is asked for again after each change to it, and
+    // no more often, so a Shift tapped off stays off.
+    function offerCapital() {
+        keyField.offerCapital(thing.prose && PlasmaKeyboardSettings.autoCapitalizationEnabled
+                              && keyField.beginsSentence(thing.textBefore()));
+    }
+    Connections {
+        target: thing
+        function onTextBeforeChanged() { root.offerCapital(); }
+        function onContentPurposeChanged() { root.offerCapital(); }
+    }
+    Connections {
+        target: keyField
+        function onActiveLayerChanged() { root.offerCapital(); }
+    }
+
     function beginPrecision() {
         precisionController.ensureSession();
         precisionController.keepKeyboardVisible();
@@ -718,6 +734,8 @@ InputPanelWindow {
             floater.endCarry();
             root.typingLine = null;
             root.scrolling = false;
+            asideSoon.stop();
+            floatMotion.stop();
         }
         if (visible) {
             floater.listen();
@@ -1007,6 +1025,14 @@ InputPanelWindow {
                 unitWidth: root.keyUnitWidth
                 keyGap: root.keyGap
                 terminal: thing.contentPurpose === 12
+                prose: thing.prose
+                endSentence: () => {
+                    if (!/\S $/.test(thing.textBefore())) return false;
+                    inputEngine.InputContext.commit(". ", -1, 1);
+                    return true;
+                }
+                previews: root.floating && root.floatKey < place.keyForMm(root.look.previewUnderMm)
+                reach: root.floating ? root.outerGap : 0
                 colours: root.colours
                 pane: root.floating ? root.look.keyStrength : 0
                 paneLine: root.look.keyLine

@@ -12,12 +12,14 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDateTime>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScreen>
-#include <QStandardPaths>
 
+#include <chrono>
 #include <cmath>
 
 namespace
@@ -49,15 +51,22 @@ const QScreen *screenNamed(const QString &name)
 KeysSeat::KeysSeat(QObject *parent)
     : QObject(parent)
 {
-    const auto displays = [this] {
-        Q_EMIT seatChanged();
+    const auto follow = [this](QScreen *screen) {
+        connect(screen, &QScreen::geometryChanged, this, &KeysSeat::displayChanged);
     };
-    connect(qGuiApp, &QGuiApplication::screenAdded, this, displays);
-    connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this, displays](const QScreen *gone) {
+    const auto screens = QGuiApplication::screens();
+    for (QScreen *screen : screens) {
+        follow(screen);
+    }
+    connect(qGuiApp, &QGuiApplication::screenAdded, this, [this, follow](QScreen *screen) {
+        follow(screen);
+        displayChanged();
+    });
+    connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](const QScreen *gone) {
         if (gone->name() == m_output) {
             m_output.clear();
         }
-        displays();
+        displayChanged();
     });
 }
 
@@ -130,26 +139,56 @@ QPointF KeysSeat::seat() const
     return QPointF(whole.width() / 2, whole.height());
 }
 
+qreal KeysSeat::since() const
+{
+    return m_output.isEmpty() ? 0 : m_since;
+}
+
 bool KeysSeat::readSeat(const QString &told)
 {
     const QJsonObject said = QJsonDocument::fromJson(told.toUtf8()).object();
     const QString output = said.value(QStringLiteral("output")).toString();
     const QSizeF whole(said.value(QStringLiteral("width")).toDouble(), said.value(QStringLiteral("height")).toDouble());
     const QPointF seat(said.value(QStringLiteral("x")).toDouble(-1), said.value(QStringLiteral("y")).toDouble(-1));
-    // KWin seats a panel at the bottom centre of what the docks leave free.
-    // Anything else is not a seat, and keys placed by it could be out of
-    // reach.
-    if (output.isEmpty() || output.size() > 128 || whole.width() < 100 || whole.height() < 100 || whole.width() > 32768 || whole.height() > 32768
-        || seat.x() < whole.width() * 0.25 || seat.x() > whole.width() * 0.75 || seat.y() < whole.height() * 0.5 || seat.y() > whole.height() + 1) {
+    // The word comes through KWin, but any program may have KWin run a script
+    // that says it. So the display must be one Qt knows, of the size Qt says
+    // it is, and the place the bottom centre of what the docks leave free:
+    // keys placed by anything else could be out of reach, on the lock screen
+    // too.
+    m_early.clear();
+    const QScreen *screen = screenNamed(output);
+    const QSizeF size = screen ? QSizeF(screen->size()) : QSizeF();
+    // Qt rounds a scaled display to whole pixels.
+    if (!screen || std::abs(whole.width() - size.width()) > 1.5 || std::abs(whole.height() - size.height()) > 1.5) {
+        m_early = told.size() < 1024 ? told : QString();
         return false;
     }
-    if (output != m_output || whole != m_size || seat != m_seat) {
+    if (!(seat.x() > size.width() * 0.25 && seat.x() < size.width() * 0.75 && seat.y() > size.height() * 0.5 && seat.y() < size.height() + 1.5)) {
+        return false;
+    }
+    if (output != m_output || size != m_size || seat != m_seat) {
         m_output = output;
-        m_size = whole;
+        m_size = size;
         m_seat = seat;
+        // The script has the time of day, touches the time since the start.
+        const qreal ago = QDateTime::currentMSecsSinceEpoch() - said.value(QStringLiteral("at")).toDouble();
+        const qreal now = std::chrono::duration<qreal, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        m_since = ago >= 0 && ago < 5000 ? now - ago : 0;
         Q_EMIT seatChanged();
     }
     return true;
+}
+
+void KeysSeat::displayChanged()
+{
+    const QScreen *screen = screenNamed(m_output);
+    if (screen && QSizeF(screen->size()) != m_size) {
+        m_output.clear();
+    }
+    if (!m_early.isEmpty()) {
+        readSeat(QString(m_early));
+    }
+    Q_EMIT seatChanged();
 }
 
 void KeysSeat::seated(const QString &told)
@@ -174,8 +213,9 @@ void KeysSeat::startScript()
     if (m_scriptAsked) {
         return;
     }
-    const QString file = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("shuffle-keyboard/scripts/keys-seat.js"));
-    if (file.isEmpty()) {
+    // The installed one and no other: KWin runs it.
+    const QString file = QStringLiteral(SHUFFLE_KEYBOARD_SEAT_SCRIPT);
+    if (!QFileInfo::exists(file)) {
         qWarning("The Keyboard's seat script is not installed; floating keys stand on the display's own bottom edge");
         return;
     }

@@ -37,14 +37,35 @@ Item {
         function test_labelsReadOnEitherGlass(data) {
             cap.onLight = data.onLight;
             cap.capStyle = data.style;
-            for (const state of ["rest", "active", "locked", "emphasised"]) {
+            for (const state of ["rest", "held", "active", "locked", "emphasised"]) {
+                cap.touched = state === "held";
                 cap.active = state === "active";
                 cap.locked = state === "locked";
                 cap.emphasised = state === "emphasised";
                 for (const face of [cap.capTop, cap.capFoot])
                     verify(contrast(cap.ink, Qt.tint(data.glass, face)) >= 4.5, state);
             }
-            cap.active = cap.locked = cap.emphasised = false;
+            cap.touched = cap.active = cap.locked = cap.emphasised = false;
+        }
+
+        // Down at the touch, back when let go, and down for as long as it is
+        // in force. The quickest tap still shows.
+        function test_aCapGoesDownAndComesBack() {
+            cap.capStyle = "black";
+            compare(cap.travel, 0);
+            cap.down = true;
+            cap.down = false;
+            verify(cap.sunk);
+            tryCompare(cap, "travel", 1, 60);
+            tryCompare(cap, "sunk", false, 200);
+            tryCompare(cap, "travel", 0, 500);
+            cap.active = true;
+            tryCompare(cap, "travel", 1, 100);
+            cap.active = false;
+            tryCompare(cap, "travel", 0, 500);
+            plain.down = true;
+            compare(plain.travel, 0);
+            plain.down = false;
         }
 
         // The one shape at every size.

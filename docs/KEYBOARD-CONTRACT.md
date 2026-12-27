@@ -72,13 +72,17 @@ next. The layout, the gestures and every key's meaning are the same.
   glass is dark over dark work and light over light work. Each key on it is a
   black keycap, cut in the proportions of the one in inputOS's mark, with Ghost
   White labels whichever way the glass has turned and whatever the Plasma style.
-  Go, and a key locked on, is the same cap in white. `keycaps` in the settings
-  file also takes `clear` and `solid`.
+  Go is the same cap in white. `keycaps` in the settings file also takes
+  `clear` and `solid`.
+- A keycap moves as a real one does: it sinks into its well at the touch and
+  springs back when let go, and the quickest tap still shows. One in force for
+  the next key stays down with its line lit; one locked on has a light as well.
 - Without that glass each key is a pane of the card's surface that the work
   beneath shows through a little, with the card fainter between them.
 - While that work is scrolled, only the keys' outlines show.
-- Their size is the person's, between keys of 8 mm and 18.5 mm or the largest
-  that fit. A double tap on the strip changes between small and full.
+- Their size is the person's, from keys of 11 mm to ones that fill the
+  display's width, or of 21 mm where that is less. A double tap on the strip
+  changes between the smallest and full.
 - Place and size are kept for each display, and hold when its scale changes.
   They never leave the display.
 - They step aside so the line being typed on shows, and come back to their

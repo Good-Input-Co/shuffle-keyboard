@@ -30,7 +30,7 @@ Item {
                     { tag: "narrow", place: narrow }, { tag: "unknown", place: unknown }];
         }
         function test_theyFitEveryDisplay(data) {
-            for (const mm of [look.smallKeyMm, look.fullKeyMm, 100]) {
+            for (const mm of [look.smallestKeyMm, look.fullKeyMm, 100]) {
                 const card = data.place.card(data.place.keyForMm(mm));
                 const at = data.place.first(card);
                 verify(inside(data.place, at.x, at.y, card), data.tag + " " + mm);
@@ -77,7 +77,7 @@ Item {
             return [{ tag: "low", y: 600 }, { tag: "middle", y: 420 }, { tag: "high", y: 200 }];
         }
         function test_theyClearTheLine(data) {
-            const card = tablet.card(tablet.keyForMm(look.smallKeyMm));
+            const card = tablet.card(tablet.smallestKey);
             const line = Qt.rect(400, data.y, 64, 18);
             const from = Qt.point(380, data.y - 60);
             verify(tablet.covers(from.x, from.y, card, line));
@@ -89,7 +89,7 @@ Item {
 
         // A password's line is told whole, so there is no beside it.
         function test_aWholeLineIsClearedAboveOrBelow() {
-            const card = tablet.card(tablet.keyForMm(look.smallKeyMm));
+            const card = tablet.card(tablet.smallestKey);
             const line = Qt.rect(0, 420, 1280, 18);
             const to = tablet.aside(380, 380, card, line);
             verify(to !== null);
@@ -110,28 +110,32 @@ Item {
             compare(tablet.pulled(50, -9000, 0, false), tablet.smallestKey);
         }
 
-        // The corner across from the one pulled stands still, so the card may
-        // grow only into the room there is from it.
+        // The corner across from the one pulled stands still until the pulled
+        // one meets the display's side; the card always stays on the display.
         function test_theyGrowIntoTheRoomThereIs_data() {
-            return [{ tag: "right, from the left side", left: false, still: 8, foot: 796, whole: true },
+            return [{ tag: "right, from the left side", left: false, still: 8, foot: 796 },
                     { tag: "right, from the middle", left: false, still: 640, foot: 796 },
                     { tag: "left, from the middle", left: true, still: 640, foot: 796 },
-                    { tag: "left, high up", left: true, still: 1272, foot: 300 }];
+                    { tag: "left, high up", left: true, still: 1272, foot: 300, short: true }];
         }
         function test_theyGrowIntoTheRoomThereIs(data) {
-            const key = tablet.largestFrom(data.still, data.foot, data.left);
-            const card = tablet.card(key);
-            const x = data.left ? data.still - card.width : data.still;
-            verify(x >= look.sideMargin && x + card.width <= tablet.screenWidth - look.sideMargin, x + " " + card.width);
-            verify(data.foot - card.height >= look.topMargin, card.height);
-            if (data.whole) {
-                compare(key, tablet.largestKey);
-            } else {
-                const more = tablet.card(key + 0.1);
-                verify(key < tablet.largestKey);
-                verify(more.width > (data.left ? data.still - look.sideMargin : tablet.screenWidth - look.sideMargin - data.still)
-                       || more.height > data.foot - look.topMargin);
+            const largest = tablet.largestAbove(data.foot);
+            for (const key of [tablet.smallestKey, 60, largest]) {
+                const card = tablet.card(key);
+                const x = tablet.grownFrom(data.still, card.width, data.left);
+                verify(x >= look.sideMargin - 0.01 && x + card.width <= tablet.screenWidth - look.sideMargin + 0.01, x + " " + card.width);
+                const room = data.left ? data.still - look.sideMargin : tablet.screenWidth - look.sideMargin - data.still;
+                if (card.width <= room) {
+                    fuzzyCompare(data.left ? x + card.width : x, data.still, 0.01);
+                }
             }
+            verify(data.foot - tablet.card(largest).height >= look.topMargin - 0.01);
+            compare(largest < tablet.largestKey - 0.01, data.short === true);
+        }
+
+        // As wide as a 13-inch tablet, and never so on a desk's display.
+        function test_theLargestFillATabletsWidth() {
+            fuzzyCompare(tablet.card(tablet.largestKey).width, tablet.screenWidth - look.sideMargin * 2, 0.1);
         }
 
         function test_theyDockOnlyAtTheBottomEdge() {

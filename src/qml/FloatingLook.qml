@@ -11,11 +11,12 @@ import QtQuick
 QtObject {
     // ---- Sizes ----
     // A character key's side. Full is about what docked keys are on a 13-inch
-    // tablet; small is what a double tap on the strip goes to.
+    // tablet; the smallest can still be hit without looking, and is what a
+    // double tap on the strip goes to; the largest fill a 13-inch tablet's
+    // width, and no more than that on a desk's display.
     readonly property real fullKeyMm: 16.5
-    readonly property real smallKeyMm: 9
-    readonly property real smallestKeyMm: 8
-    readonly property real largestKeyMm: 18.5
+    readonly property real smallestKeyMm: 11
+    readonly property real largestKeyMm: 21
     // A display that does not say how big it is.
     readonly property real assumedDensity: 4.4
 
@@ -50,6 +51,12 @@ QtObject {
     // How solid the caps are, over dark glass and over light.
     readonly property real capOnDark: 0.5
     readonly property real capOnLight: 0.82
+    // A cap pressed sinks into its well: narrower by this much of the key's
+    // side at each edge, and lower by this much, as seen from above.
+    readonly property real capSink: 0.045
+    readonly property real capDrop: 0.016
+    // Its light, on a key locked on.
+    readonly property real capLamp: 0.085
 
     // Where they will stand if let go at the bottom edge.
     readonly property real landingStrength: 0.2
@@ -91,6 +98,12 @@ QtObject {
     readonly property int asideAfterCarry: 500
     readonly property int restAfterScroll: 420
     readonly property int doubleTap: 380
+    // A cap goes down as fast as it is hit and springs back past its rest by
+    // a little. The quickest tap still shows for this long.
+    readonly property int capDown: 35
+    readonly property int capUp: 240
+    readonly property real capSpring: 1.9
+    readonly property int capShown: 70
 
     // ---- The hint that docked keys lift ----
     // The strip's line brightens, widens and rises this far, so many times,

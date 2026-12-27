@@ -236,7 +236,7 @@ InputPanelWindow {
 
     // Small and back, about the card's foot.
     function toggleSmall() {
-        const small = place.keyForMm(look.smallKeyMm);
+        const small = place.smallestKey;
         const key = Math.abs(root.floatKey - small) < 4 ? place.keyForMm(look.fullKeyMm) : small;
         const before = root.floatCard, after = place.card(key);
         const at = place.within(root.floatX + (before.width - after.width) / 2, root.floatY + before.height - after.height, after, true);
@@ -290,22 +290,22 @@ InputPanelWindow {
         root.floatX = at.x;
         root.floatY = at.y;
     }
-    // A corner pulled: the bottom corner across from it stands still, and the
-    // keys stop growing where the display leaves no more room from there.
+    // A corner pulled: the bottom corner across from it stands still
+    // while the display has room on the pulled side.
     function pullCorner(hold, dx, dy) {
         const left = hold.where === "left";
         // As they are seen: floating keys stand on whole pixels.
         const still = Math.round(hold.x) + (left ? hold.card.width : 0);
         const bottom = Math.round(hold.y) + hold.card.height;
-        const largest = Math.max(hold.key, place.largestFrom(still, bottom, left));
+        const largest = Math.max(hold.key, place.largestAbove(bottom));
         if (!root.room) {
             const card = place.card(largest);
-            root.room = { x: left ? still - card.width : still, y: bottom - card.height, card: card };
+            root.room = { x: place.grownFrom(still, card.width, left), y: bottom - card.height, card: card };
         }
         const key = Math.min(largest, place.pulled(hold.key, dx, dy, left));
         const card = place.card(key);
         root.floatKey = key;
-        root.floatX = left ? still - card.width : still;
+        root.floatX = place.grownFrom(still, card.width, left);
         root.floatY = bottom - card.height;
     }
     // Nothing on docked keys says that they lift, so their line does, by

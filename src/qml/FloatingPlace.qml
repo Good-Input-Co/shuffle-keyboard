@@ -18,9 +18,9 @@ QtObject {
     readonly property real density: pixelDensity > 0 && isFinite(pixelDensity) ? pixelDensity : look.assumedDensity
 
     readonly property real totalUnits: 12.5
-    readonly property real largestKey: Math.min(look.largestKeyMm * density,
-                                                (screenWidth - look.sideMargin * 2 - 24) / 13.7,
-                                                (screenHeight - look.topMargin - look.bottomMargin - 40) / 4.5)
+    readonly property real largestKey: largestIn(screenWidth - look.sideMargin * 2,
+                                                 screenHeight - look.topMargin - look.bottomMargin,
+                                                 look.largestKeyMm * density)
     readonly property real smallestKey: Math.min(look.smallestKeyMm * density, largestKey)
 
     function share(rule: var, key: real): real {
@@ -41,6 +41,24 @@ QtObject {
             width: totalUnits * (key + gap) - gap + edge * 2,
             height: key * 4 + gap * 3 + strip + edge
         };
+    }
+
+    // The largest key, up to the one given, whose card fits in that room.
+    function largestIn(width: real, height: real, most: real): real {
+        const fits = key => {
+            const size = card(key);
+            return size.width <= width && size.height <= height;
+        };
+        if (fits(most)) {
+            return most;
+        }
+        let least = 0;
+        for (let i = 0; i < 30; ++i) {
+            const middle = (least + most) / 2;
+            if (fits(middle)) least = middle;
+            else most = middle;
+        }
+        return least;
     }
 
     // The nearest place wholly on the display.
@@ -116,25 +134,16 @@ QtObject {
         return keyWithin(key + (out / totalUnits - dy / 4 * 0.9) * 0.56);
     }
 
-    // The largest key a card can have with one bottom corner standing still:
-    // the left one at that x, or the right one where the left is pulled.
-    function largestFrom(still: real, bottom: real, leftCorner: bool): real {
-        const wide = leftCorner ? still - look.sideMargin : screenWidth - look.sideMargin - still;
-        const high = bottom - look.topMargin;
-        const fits = key => {
-            const size = card(key);
-            return size.width <= wide && size.height <= high;
-        };
-        let least = smallestKey, most = largestKey;
-        if (fits(most)) {
-            return most;
-        }
-        for (let i = 0; i < 24; ++i) {
-            const middle = (least + most) / 2;
-            if (fits(middle)) least = middle;
-            else most = middle;
-        }
-        return least;
+    // The largest key a card can have with its foot standing still.
+    function largestAbove(bottom: real): real {
+        return Math.max(smallestKey, largestIn(screenWidth - look.sideMargin * 2, bottom - look.topMargin, largestKey));
+    }
+    // Where a card starts whose corner is pulled: the one across from it
+    // stands still at that x until the pulled one meets the display's side,
+    // and from there the card grows the other way.
+    function grownFrom(still: real, width: real, leftCorner: bool): real {
+        return leftCorner ? Math.max(look.sideMargin, still - width)
+                          : Math.max(look.sideMargin, Math.min(still, screenWidth - look.sideMargin - width));
     }
 
     function docks(y: real, card: var, handY: real): bool {

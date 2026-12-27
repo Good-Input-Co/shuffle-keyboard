@@ -830,6 +830,7 @@ InputPanelWindow {
         }
         function onFieldChanged() {
             written.reset();
+            keyField.marks.newField();
         }
         function onContentPurposeChanged() {
             root.hearText();
@@ -1225,7 +1226,6 @@ InputPanelWindow {
                 ceiling: root.floating ? -(root.floatY + root.topStrip) : -Infinity
 
                 marks.room: root.roomBefore
-                marks.answers: thing.sentences
                 marks.onTook: count => root.noteMarksGone(count)
 
                 onKeyRequested: (key, text, modifiers) => root.deliver(key, text, modifiers)

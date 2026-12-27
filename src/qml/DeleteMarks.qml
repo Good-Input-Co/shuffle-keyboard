@@ -10,8 +10,9 @@ import QtQuick
 // Marks are a selection grown with Shift+Left, so the application shows exactly
 // what lifting deletes. Where it says what stands before the cursor, the number
 // never passes that. Most applications share one line or paragraph only, so at
-// its start one more mark is tried: an application that answers with other text
-// had a line above, and one that does not is at the start of everything.
+// its start one more mark is tried: an application that answers had a line
+// above, and one that does not is at the start of everything. It is tried only
+// where the application has answered such a key in this field before.
 //
 // A terminal, or an application that shares no text, is sent plain Backspaces
 // when the finger lifts, and nothing says where its text starts. Right-to-left
@@ -29,8 +30,10 @@ QtObject {
 
     // No text is shared, so nothing is marked.
     property bool plain: false
-    // The application says where the cursor is after each key.
+    // The application was seen to say where its cursor went after a key, and to
+    // say so where that reads the same, as on one empty line and the next.
     property bool answers: false
+    property bool echoes: false
     // What stands before the cursor, or null where that is not known:
     // { steps, whole, rtl, selected }.
     property var room: () => null
@@ -56,22 +59,37 @@ QtObject {
     // time, and may be yet.
     property bool asking: false
     property bool late: false
+    // On an empty line no answer can also mean another empty line above. One
+    // mark back tells: from the start of everything it goes to the line below,
+    // and that is answered.
+    property bool checking: false
+    // The marks are to be let go of, not deleted, once that is known.
+    property bool dropping: false
+    property real toldAt: 0
     // Something was selected before the slide, and is being let go of.
     property bool settling: false
     property var selected: null
 
     // A flick is over within this, so nothing is tried before.
     readonly property int flick: 240
-    property Timer edge: Timer {
-        interval: 150
-        onTriggered: marks.waited()
+    // An application answers a key within this, and has said all it had to
+    // say of the keys before it once it is quiet for as long as that.
+    readonly property int answer: 150
+    readonly property int quiet: 60
+    property Timer edge: Timer { onTriggered: marks.waited() }
+    function wait(time) {
+        edge.interval = time;
+        edge.restart();
+    }
+    function newField() {
+        answers = echoes = false;
     }
 
     function begin(landedAt) {
         landed = landedAt;
         count = 0;
         raw = 0;
-        lifting = asking = settling = false;
+        lifting = asking = checking = dropping = settling = false;
         selected = null;
         edge.stop();
         running = true;
@@ -82,7 +100,7 @@ QtObject {
             selected = known;
             settling = true;
             step(known.rtl ? Qt.Key_Left : Qt.Key_Right, Qt.NoModifier);
-            edge.restart();
+            wait(answer);
         } else {
             base(known);
         }
@@ -91,7 +109,7 @@ QtObject {
         counting = plain || (known !== null && known.rtl);
         most = known ? known.steps : Infinity;
         whole = known ? known.whole : "";
-        said = most === 0 && answers ? 0 : -1;
+        said = most === 0 ? 0 : -1;
         ended = counting;
         over = 0;
         late = false;
@@ -110,7 +128,7 @@ QtObject {
         follow();
     }
     function follow() {
-        if (settling || asking || lifting) return;
+        if (settling || asking || checking || lifting) return;
         let want = raw - over;
         if (want < 0) {
             over = raw;
@@ -122,12 +140,16 @@ QtObject {
         } else if (ended) {
             // Sliding back counts down from here at once.
             over = raw - most;
-        } else if (said === 0 && Date.now() - landed >= flick) {
+        } else if (said === 0 && (!answers || (count === 0 && whole === "" && !echoes))) {
+            // It couldn't be told what was marked, so nothing is tried.
+            ended = true;
+            over = raw - most;
+        } else if (said === 0 && Date.now() - landed >= flick && (whole !== "" || Date.now() - toldAt >= quiet)) {
             asking = true;
             step(Qt.Key_Left, Qt.ShiftModifier);
-            edge.restart();
+            wait(answer);
         } else if (!edge.running) {
-            edge.start();
+            wait(said === 0 ? quiet : answer);
         }
     }
     function set(next) {
@@ -149,12 +171,23 @@ QtObject {
             return;
         }
         if (counting) return;
-        if ((asking || late) && (told.whole !== whole || told.steps > 0)) {
+        toldAt = Date.now();
+        if (checking) {
+            // The start of everything: marked again up to there.
+            checking = false;
+            step(Qt.Key_Left, Qt.ShiftModifier);
+            return stopHere();
+        }
+        const moved = told.whole !== whole || told.steps > 0;
+        if ((asking && (moved || whole === "")) || (late && moved)) {
             // There was a line above, and its break is marked.
+            if (!moved) echoes = true;
             asking = late = ended = false;
             edge.stop();
             most += 1 + told.steps;
             count += 1;
+        } else if (count > 0 && told.whole === whole && told.steps < most) {
+            answers = true;
         }
         whole = told.whole;
         said = told.steps;
@@ -165,20 +198,37 @@ QtObject {
         if (settling) return settle(selected);
         if (asking) {
             asking = false;
-            late = ended = true;
-            if (lifting) return finish();
-        } else if (said !== 0) {
-            ended = true;
+            if (whole === "" && !echoes) {
+                checking = true;
+                step(Qt.Key_Right, Qt.ShiftModifier);
+                return wait(answer);
+            }
+            late = true;
+            return stopHere();
         }
+        if (checking) {
+            // Another empty line was above, and the mark on it is back off.
+            checking = false;
+            return stopHere();
+        }
+        if (said !== 0) ended = true;
         follow();
+    }
+    // No more can be marked in this slide.
+    function stopHere() {
+        ended = true;
+        edge.stop();
+        if (lifting) finish();
+        else follow();
     }
 
     function lift() {
-        if (settling || asking) lifting = true;
+        if (settling || asking || checking) lifting = true;
         else finish();
     }
     function finish() {
         edge.stop();
+        if (dropping) return drop();
         if (count > 0) {
             for (let i = counting ? count : 1; i > 0; --i) step(Qt.Key_Backspace, Qt.NoModifier);
             took(count);
@@ -187,12 +237,16 @@ QtObject {
     }
     // Lets go of the marks and deletes nothing.
     function drop() {
+        if (!lifting && (asking || checking)) {
+            lifting = dropping = true;
+            return;
+        }
         if (!counting && count > 0) step(Qt.Key_Right, Qt.NoModifier);
         end();
     }
     function end() {
         edge.stop();
-        lifting = asking = settling = running = false;
+        lifting = asking = checking = dropping = settling = running = false;
         count = 0;
     }
 }

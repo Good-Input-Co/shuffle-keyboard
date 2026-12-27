@@ -19,6 +19,9 @@ Item {
     property int keys: 0
     // Says where the cursor is after each key.
     property bool speaks: true
+    // Says so again where it reads the same as before.
+    property bool echoes: true
+    property string saidLast: ""
     property bool rtl: false
     property var queue: []
 
@@ -57,8 +60,12 @@ Item {
             move(key === Qt.Key_Left ? -1 : 1);
         }
         if (speaks && JSON.stringify([line, cursor, anchor, lines]) !== was) {
-            queue.push(told());
-            answer.start();
+            const now = JSON.stringify([line === (anchor || {}).line && anchor.cursor, cursor, lines[line]]);
+            if (echoes || now !== saidLast) {
+                queue.push(told());
+                answer.start();
+            }
+            saidLast = now;
         }
     }
     function marked() {
@@ -76,7 +83,6 @@ Item {
 
     DeleteMarks {
         id: marks
-        answers: app.speaks
         room: () => {
             const known = app.told();
             if (known.selected && app.anchor.line === app.line) known.steps = Math.max(app.anchor.cursor, app.cursor);
@@ -91,7 +97,9 @@ Item {
         when: windowShown
 
         function init() {
-            app.speaks = true;
+            app.speaks = app.echoes = true;
+            marks.newField();
+            marks.answers = true;
             app.rtl = false;
             app.queue = [];
             marks.plain = false;
@@ -105,6 +113,7 @@ Item {
             app.anchor = null;
             app.keys = 0;
             app.queue = [];
+            app.saidLast = JSON.stringify([false, app.cursor, app.lines[app.line]]);
         }
         function slide(...stops) {
             marks.begin(Date.now() - 300);
@@ -116,7 +125,8 @@ Item {
                 marks.to(Math.round(from + (stop - from) * i / 5));
                 wait(16);
             }
-            wait(200);
+            tryVerify(() => !marks.asking && !marks.checking && !marks.settling && !marks.edge.running);
+            wait(20);
             compare(marks.count, app.marked(), "at " + stop);
         }
 
@@ -177,6 +187,58 @@ Item {
             marks.drop();
             compare(app.keys, 0);
         }
+        function test_empty_lines_one_above_another_data() {
+            return [{ tag: "said again", echoes: true }, { tag: "not said again", echoes: false }];
+        }
+        function test_empty_lines_one_above_another(row) {
+            app.echoes = row.echoes;
+            text(["x", "", "", "", "ab"]);
+            for (const stop of [3, 4, 5, 6, 7, 12]) {
+                const lines = app.lines.slice();
+                slide(stop);
+                go(stop);
+                marks.lift();
+                wait(60);
+                compare(took.count > 0 ? took.signalArguments[took.count - 1][0] : 0, lines.join("\n").length - app.lines.join("\n").length, "slide " + stop);
+                compare(app.anchor, null);
+                took.clear();
+                text(["x", "", "", "", "ab"]);
+            }
+            // From an empty line, with others above, below and neither.
+            for (const from of [0, 1, 2]) {
+                text(["", "", "", "b"], from, 0);
+                slide(6);
+                compare(marks.count, marks.echoes ? from : 0);
+                marks.lift();
+                wait(60);
+                compare(app.anchor, null);
+                compare(app.lines.length, 4 - (took.count > 0 ? took.signalArguments[0][0] : 0));
+                took.clear();
+            }
+        }
+        function test_asks_only_where_a_key_was_answered() {
+            marks.newField();
+            text(["one", "two"], 1, 0);
+            slide(4);
+            compare(app.keys, 0);
+            marks.lift();
+            text(["one", "two"]);
+            slide(2);
+            verify(marks.answers);
+            go(5);
+            compare(marks.count, 5);
+        }
+        function test_a_slide_taken_back_while_asking() {
+            text(["one", "two"], 1, 0);
+            marks.begin(Date.now() - 300);
+            marks.to(2);
+            verify(marks.asking);
+            marks.drop();
+            wait(200);
+            compare(app.lines, ["one", "two"]);
+            compare(app.anchor, null);
+            compare(marks.running, false);
+        }
         function test_the_cursor_in_the_middle() {
             text(["one two three"], 0, 7);
             slide(20);
@@ -203,6 +265,7 @@ Item {
         }
         function test_says_nothing_of_the_cursor() {
             app.speaks = false;
+            marks.newField();
             text(["one", "two"]);
             slide(10);
             compare(marks.count, 3);

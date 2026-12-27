@@ -26,6 +26,7 @@ installed, its Control Center can show the same entry.
 | --- | --- |
 | Tap or click the entry, with the keys down | The keys rise for the window in use; a text box that was ready keeps the focus. Straight after signing in, with nothing ready, they still come up, and typing goes nowhere until a text box is tapped. |
 | Tap or click the entry, with the keys up | The keys slide down and away, as Hide puts them. |
+| Click another text box with a mouse, with the keys brought up here | They stay, or come back with the next text box, until you put them away. This needs Kadunce. |
 
 ### Hide key
 
@@ -122,7 +123,7 @@ pending modifiers with it.
 | Touch the trackpad mark | Latches the precision surface instead of starting the caret trackpad. |
 
 Every step is an arrow key, so it moves the cursor wherever arrow keys do,
-terminals included.
+terminals included. A computer without a touchscreen has no trackpad mark.
 
 ### Delete
 

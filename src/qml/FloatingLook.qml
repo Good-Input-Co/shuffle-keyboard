@@ -14,6 +14,8 @@ QtObject {
     // tablet; the smallest can still be hit without looking; the largest fill a 13-inch tablet's
     // width, and no more than that on a desk's display.
     readonly property real fullKeyMm: 16.5
+    // Where a mouse is all there is, and the display stands further off.
+    readonly property real mouseKeyMm: 13.5
     readonly property real smallestKeyMm: 11
     readonly property real largestKeyMm: 21
     // Pulled in past the smallest they change to a phone's layout, ten keys

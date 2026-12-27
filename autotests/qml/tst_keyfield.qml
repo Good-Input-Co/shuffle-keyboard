@@ -834,6 +834,17 @@ Item {
             compare(sent.count, 0);
         }
 
+        function test_no_trackpad_mark_where_there_is_no_touchscreen() {
+            verify(field.markRect.width > 0);
+            field.trackpad = false;
+            compare(field.markRect.width, 0);
+            const space = find("space");
+            touchEvent(field).press(0, field, space.x + space.w - 6, space.y + space.h / 2).commit();
+            touchEvent(field).release(0, field, space.x + space.w - 6, space.y + space.h / 2).commit();
+            compare(texts(), [" "]);
+            field.trackpad = true;
+        }
+
         // ---- Delete ----
 
         function dragDelete(steps, back) {

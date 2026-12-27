@@ -141,7 +141,9 @@ Item {
             verify(back.phone);
             fuzzyCompare(back.key, card.key, 0.1);
             fuzzyCompare(back.x, 200, 0.5);
-            verify(!tablet.fromKept({ middle: 0.5, bottom: 0.9, keyMm: 9 }).phone);
+            // Wide keys left smaller than they now go come back as a phone's.
+            verify(tablet.fromKept({ middle: 0.5, bottom: 0.9, keyMm: 9 }).phone);
+            verify(!tablet.fromKept({ middle: 0.5, bottom: 0.9, keyMm: 11 }).phone);
         }
 
         // The corner across from the one pulled stands still until the pulled

@@ -84,7 +84,11 @@ InputPanelWindow {
     // it, and the dock stays. They are carried by the strip above them,
     // resized by its corners, docked by letting them go at the bottom edge and
     // lifted off it by the same strip.
+    // Without a touchscreen the keys are for a mouse, so they float until the
+    // person docks them.
     readonly property bool floating: PlasmaKeyboardSettings.floatingKeys
+                                     || (floater.floatsFirst && !PlasmaKeyboardSettings.standingChosen)
+    readonly property real firstKey: place.keyForMm(floater.touchless ? look.mouseKeyMm : look.fullKeyMm)
     // Outside the panel, so none of it: an empty mask would be all of it.
     readonly property rect noRegion: Qt.rect(-9, -9, 1, 1)
     readonly property FloatingLook look: FloatingLook {}
@@ -175,7 +179,7 @@ InputPanelWindow {
         floatMotion.stop();
         const left = place.fromKept(root.readPlaces()[seat.output]);
         root.floatPhone = left ? left.phone : false;
-        root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
+        root.floatKey = left ? left.key : root.firstKey;
         const at = left ? Qt.point(left.x, left.y) : place.first(root.floatCard);
         root.floatX = at.x;
         root.floatY = at.y;
@@ -239,7 +243,7 @@ InputPanelWindow {
     // To a phone's layout and back, about the card's foot.
     function toggleSmall() {
         const phone = !root.floatPhone;
-        const key = phone ? place.phoneKey : place.keyForMm(look.fullKeyMm);
+        const key = phone ? place.phoneKey : root.firstKey;
         const before = root.floatCard, after = place.card(key, phone);
         const at = place.within(root.floatX + (before.width - after.width) / 2, root.floatY + before.height - after.height, after, true);
         floatMotion.stop();
@@ -349,7 +353,7 @@ InputPanelWindow {
         if (PlasmaKeyboardSettings.liftHintsShown < look.liftHints) root.rememberHints(look.liftHints);
         const left = place.fromKept(root.readPlaces()[seat.output]);
         root.floatPhone = left ? left.phone : false;
-        root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
+        root.floatKey = left ? left.key : root.firstKey;
         hold.docked = false;
         hold.moved = true;
         hold.x = hold.handX - root.floatCard.width / 2;
@@ -389,6 +393,7 @@ InputPanelWindow {
     }
     function setFloating(on) {
         PlasmaKeyboardSettings.floatingKeys = on;
+        PlasmaKeyboardSettings.standingChosen = true;
         PlasmaKeyboardSettings.save();
     }
     onFloatingChanged: {
@@ -760,16 +765,23 @@ InputPanelWindow {
     // field's kind just after the field, so all it has to say is heard first.
     // One that asks for no capitals and shares no text may be a terminal at a
     // password: its first letter stays as it is.
+    property string sharedText
     function offerCapital() {
-        const shared = thing.textBefore();
+        const shared = root.sharedText;
         const before = keyField.asTyped(shared);
         keyField.offerCapital(thing.prose && PlasmaKeyboardSettings.autoCapitalizationEnabled
                               && (thing.sentences || shared !== "") && keyField.beginsSentence(before));
     }
     Connections {
         target: thing
-        function onTextBeforeChanged() { Qt.callLater(root.offerCapital); }
-        function onContentPurposeChanged() { Qt.callLater(root.offerCapital); }
+        function onTextBeforeChanged() {
+            root.sharedText = thing.textBefore();
+            Qt.callLater(root.offerCapital);
+        }
+        function onContentPurposeChanged() {
+            root.sharedText = thing.textBefore();
+            Qt.callLater(root.offerCapital);
+        }
     }
     Connections {
         target: keyField
@@ -1131,7 +1143,10 @@ InputPanelWindow {
                     duration: root.timed(root.look.phoneChange)
                 }
                 terminal: thing.contentPurpose === 12
+                trackpad: !floater.touchless
                 prose: thing.prose
+                silent: root.sharedText === ""
+                unsure: silent && !thing.sentences
                 catchesMisses: thing.sentences && PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;

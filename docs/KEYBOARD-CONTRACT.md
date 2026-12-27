@@ -66,6 +66,15 @@ lifts the keys off the edge by the strip and docks them there again
 ([`INPUT.md`](INPUT.md) § The strip); how they were left is how they come up
 next. The layout, the gestures and every key's meaning are the same.
 
+On a computer without a touchscreen the keys are for a mouse: they float until
+the person docks them, first at a size for a display on a desk, and have no
+trackpad mark. They never come up by themselves there, only from the tray entry
+or what else asks for them. The touchscreen is looked for in udev's record as
+the Keyboard starts (`touchscreen.h`), since KWin counts any program that may
+move the pointer as one, and the Keyboard does not ask to move it there, or
+every program would be told of a touchscreen. The sign-in screen keeps them
+docked.
+
 - They take no room. No window resizes, and the dock and every panel stay.
 - Where Kadunce runs they lie on a pane of glass: the work beneath, softened,
   its colours kept and its brightness held to a range the labels read over. The

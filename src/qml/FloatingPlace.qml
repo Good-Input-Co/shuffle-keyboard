@@ -102,7 +102,8 @@ QtObject {
         if (!place || !isFinite(place.middle) || !isFinite(place.bottom) || !(place.keyMm > 0) || !isFinite(place.keyMm)) {
             return null;
         }
-        const phone = place.phone === true;
+        // Wide keys left smaller than they now go are a phone's.
+        const phone = place.phone === true || place.keyMm * density < smallestKey - 1;
         const size = card(keyWithin(place.keyMm * density, phone), phone);
         const at = within(place.middle * screenWidth - size.width / 2, place.bottom * screenHeight - size.height, size, true);
         return { x: at.x, y: at.y, key: size.key, phone: phone };

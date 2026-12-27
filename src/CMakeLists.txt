@@ -43,6 +43,7 @@ target_sources(plasma-keyboard PRIVATE
     keysseat.h
     keyssurface.cpp
     keyssurface.h
+    touchscreen.h
     keystheme.cpp
     keystheme.h
     keysthemerule.h

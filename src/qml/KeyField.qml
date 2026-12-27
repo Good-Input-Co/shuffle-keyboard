@@ -235,10 +235,12 @@ Item {
         return null;
     }
     // The trackpad mark at the space bar's right end, which the window's
-    // latch covers. A touch that begins on it is the latch's, not a space.
+    // latch covers. A touch that begins on it is the latch's, not a space. Not
+    // offered where a mouse is all there is.
+    property bool trackpad: true
     readonly property rect markRect: {
         const space = keyOfKind("space");
-        return space && space.span > 2 ? Qt.rect(space.x + space.w - space.h, space.y, space.h, space.h) : Qt.rect(0, 0, 0, 0);
+        return trackpad && space && space.span > 2 ? Qt.rect(space.x + space.w - space.h, space.y, space.h, space.h) : Qt.rect(0, 0, 0, 0);
     }
 
     // The Hide key, which stays live over the trackpad while it is latched.

@@ -52,6 +52,10 @@ class KeysSurface : public QQuickWindow
     /// shows a new size a frame or more after the place that goes with it.
     Q_PROPERTY(QRect stands READ stands WRITE setStands NOTIFY standsChanged)
     Q_PROPERTY(bool carrying READ carrying NOTIFY carryingChanged)
+    /// The computer had no touchscreen as the Keyboard started.
+    Q_PROPERTY(bool touchless READ touchless CONSTANT)
+    /// So the keys float before anyone has chosen.
+    Q_PROPERTY(bool floatsFirst READ floatsFirst CONSTANT)
 
 public:
     explicit KeysSurface(QWindow *parent = nullptr);
@@ -68,6 +72,8 @@ public:
     /// told by; 0 for now.
     Q_INVOKABLE void standPanel(const QPointF &corner, qreal since);
     bool carrying() const;
+    bool touchless() const;
+    bool floatsFirst() const;
 
     /**
      * Follow the finger or button that last landed, wherever it goes, until it

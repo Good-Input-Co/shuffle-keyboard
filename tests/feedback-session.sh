@@ -166,17 +166,17 @@ PY
 printf '  q at %s,%s and e at %s,%s\n' "${q_x}" "${top_y}" "${e_x}" "${top_y}"
 
 echo
-echo "A finger resting on e draws it pressed"
+echo "In an empty field, a finger resting on e draws a pressed capital"
 from=$(mark)
 send "tdown 1 ${e_x} ${top_y}"
-check "e is drawn pressed" "$(said_since "${from}" 'key e down true')" "yes"
+check "E is drawn pressed" "$(said_since "${from}" 'key E down true')" "yes"
 
 echo
 echo "Held on e, its accents rise above it"
 check "the accents are shown" "$(said_since "${from}" 'accents shown true')" "yes"
 from=$(mark)
 send "tup 1"
-check "e is let go" "$(said_since "${from}" 'key e down false')" "yes"
+check "E is let go" "$(said_since "${from}" 'key E down false')" "yes"
 check "the accents go" "$(said_since "${from}" 'accents shown false')" "yes"
 sleep 0.3
 before_flick="$(app_text)"

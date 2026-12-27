@@ -67,7 +67,12 @@ QtObject {
     property bool checking: false
     // The marks are to be let go of, not deleted, once that is known.
     property bool dropping: false
+    // The last key sent and the last thing said, and the slowest answer seen in
+    // this field. An answer to an earlier key reads like one to the last.
+    property real keyAt: 0
     property real toldAt: 0
+    property real asked: 0
+    property real lag: 0
     // Something was selected before the slide, and is being let go of.
     property bool settling: false
     property var selected: null
@@ -77,7 +82,10 @@ QtObject {
     // An application answers a key within this, and has said all it had to
     // say of the keys before it once it is quiet for as long as that.
     readonly property int answer: 150
-    readonly property int quiet: 60
+    readonly property real quiet: Math.max(60, Math.min(answer, lag * 2))
+    function settled() {
+        return Date.now() - Math.max(keyAt, toldAt) >= quiet;
+    }
     property Timer edge: Timer { onTriggered: marks.waited() }
     function wait(time) {
         edge.interval = time;
@@ -85,6 +93,7 @@ QtObject {
     }
     function newField() {
         answers = echoes = false;
+        lag = 0;
     }
 
     function begin(landedAt) {
@@ -93,6 +102,7 @@ QtObject {
         raw = 0;
         lifting = asking = checking = dropping = settling = false;
         selected = null;
+        asked = 0;
         edge.stop();
         running = true;
         const known = plain ? null : room();
@@ -147,7 +157,7 @@ QtObject {
         } else if (said === 0 && !answers) {
             ended = true;
             over = raw - most;
-        } else if (said === 0 && Date.now() - landed >= flick && (whole !== "" || Date.now() - toldAt >= quiet)) {
+        } else if (said === 0 && Date.now() - landed >= flick && settled()) {
             asking = true;
             step(Qt.Key_Left, Qt.ShiftModifier);
             wait(answer);
@@ -162,6 +172,8 @@ QtObject {
         if (!counting) {
             for (let i = count; i < next; ++i) step(Qt.Key_Left, Qt.ShiftModifier);
             for (let i = count; i > next; --i) step(Qt.Key_Right, Qt.ShiftModifier);
+            keyAt = Date.now();
+            if (asked === 0 && keyAt - toldAt > answer) asked = keyAt;
         }
         count = next;
     }
@@ -175,6 +187,10 @@ QtObject {
         }
         if (counting) return;
         toldAt = Date.now();
+        if (asked > 0) {
+            lag = Math.max(lag, toldAt - asked);
+            asked = 0;
+        }
         if (checking) {
             // The start of everything: marked again up to there.
             checking = false;

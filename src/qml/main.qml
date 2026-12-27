@@ -768,7 +768,27 @@ InputPanelWindow {
         onKeptChanged: if (kept) heard(thing.textBefore())
     }
     property bool secret: false
+    // Whether the application has shared any text in this field. KWin gives a new
+    // field the text of the one before it first, so what comes at once, or is
+    // that same text, says nothing of the new one.
     property bool sharesText: false
+    property string fieldKind
+    property string lastText
+    property string fieldBefore
+    Timer {
+        id: fieldSettles
+        interval: 300
+        onTriggered: root.learnShares()
+    }
+    function learnShares() {
+        const whole = thing.wholeText();
+        if (whole !== "" && whole !== root.fieldBefore && !fieldSettles.running) root.sharesText = true;
+    }
+    function forgetShares() {
+        root.sharesText = false;
+        keyField.marks.newField();
+        fieldSettles.restart();
+    }
     // A key was sent since the application last said anything, so what it said
     // of a selection may be past.
     property bool keySince: false
@@ -785,7 +805,14 @@ InputPanelWindow {
     function hearText() {
         root.sharedText = thing.textBefore();
         root.secret = thing.secret();
-        if (thing.wholeText() !== "") root.sharesText = true;
+        // One window can hold a text box and a terminal, as Kate does.
+        const kind = thing.contentPurpose + " " + thing.sentences;
+        if (kind !== root.fieldKind) {
+            root.fieldKind = kind;
+            root.forgetShares();
+        }
+        root.learnShares();
+        if (!root.secret && thing.wholeText() !== "") root.lastText = thing.wholeText();
         root.keySince = false;
         if (keyField.marks.running) keyField.marks.heard(root.told(root.sharedText, thing.selects()));
         else written.heard(root.sharedText);
@@ -832,8 +859,8 @@ InputPanelWindow {
         }
         function onFieldChanged() {
             written.reset();
-            root.sharesText = false;
-            keyField.marks.newField();
+            root.fieldBefore = root.lastText;
+            root.forgetShares();
         }
         function onContentPurposeChanged() {
             root.hearText();

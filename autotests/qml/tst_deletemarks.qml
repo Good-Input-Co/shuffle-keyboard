@@ -119,6 +119,10 @@ Item {
             marks.begin(Date.now() - 300);
             for (const stop of stops) go(stop);
         }
+        function asks() {
+            for (let i = 0; i < 200 && !marks.asking; ++i) wait(2);
+            verify(marks.asking);
+        }
         function go(stop) {
             const from = marks.raw;
             for (let i = 1; i <= 5; ++i) {
@@ -165,7 +169,7 @@ Item {
             marks.to(3);
             wait(40);
             marks.to(6);
-            verify(marks.asking);
+            asks();
             marks.lift();
             wait(200);
             compare(marks.running, false);
@@ -240,12 +244,33 @@ Item {
             text(["one", "two"], 1, 0);
             marks.begin(Date.now() - 300);
             marks.to(2);
-            verify(marks.asking);
+            asks();
             marks.drop();
             wait(200);
             compare(app.lines, ["one", "two"]);
             compare(app.anchor, null);
             compare(marks.running, false);
+        }
+        function test_turning_back_fast_at_a_lines_start_data() {
+            return [{ tag: "quick", late: 12 }, { tag: "slow", late: 70 }];
+        }
+        // An answer to an earlier key is not one to the mark tried last.
+        function test_turning_back_fast_at_a_lines_start(row) {
+            answer.interval = row.late;
+            for (const stops of [[3, 4, 1, 4], [2, 1, 4, 1, 5], [3, 1, 3], [5, 0, 5]]) {
+                text(["", "a"]);
+                marks.begin(Date.now() - 300);
+                for (const stop of stops) {
+                    marks.to(stop);
+                    wait(20);
+                }
+                wait(500);
+                compare(marks.count, app.marked(), JSON.stringify(stops));
+                marks.lift();
+                wait(100);
+                compare(app.anchor, null);
+            }
+            answer.interval = 12;
         }
         function test_the_cursor_in_the_middle() {
             text(["one two three"], 0, 7);

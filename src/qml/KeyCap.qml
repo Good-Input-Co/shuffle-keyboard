@@ -32,6 +32,10 @@ Rectangle {
     property real paneLine: 0.19
     property real labelStrength: 0.86
     property real secondStrength: 0.45
+    // On glass, the numbers a keycap is cut by (FloatingLook.qml), and whether
+    // the glass is light.
+    property var capLook: null
+    property bool onLight: false
     // Only the outlines, while the work beneath is being scrolled.
     property bool resting: false
     // The character shown again above the key, clear of the finger on it.
@@ -54,19 +58,28 @@ Rectangle {
         return pane > 0 ? Qt.tint(Qt.alpha(colours.ground, pane), tone) : tone;
     }
 
+    // A keycap's own colours: black, lit while held or in force, and white for
+    // Go and for a key locked on.
+    readonly property bool cap: capLook !== null
+    readonly property bool white: locked || emphasised
+    readonly property real solid: cap ? (onLight ? capLook.capOnLight : capLook.capOnDark) : 0
+    readonly property color capTop: white ? (down ? "#D4D4DC" : "#F8F8FF")
+                                  : down || active ? Qt.rgba(0.36, 0.36, 0.385, 0.95) : Qt.rgba(0.118, 0.118, 0.118, solid)
+    readonly property color capFoot: white || down || active ? capTop : Qt.rgba(0.07, 0.07, 0.07, solid)
+
     // Keys are paper: round keys would read as dots.
-    radius: pane > 0 ? Math.max(6, Math.min(height * 0.14, 10)) : 10
+    radius: cap ? height * capLook.capRadius : pane > 0 ? Math.max(6, Math.min(height * 0.14, 10)) : 10
     scale: down ? 0.99 : 1
-    color: resting ? "transparent"
+    color: resting || cap ? "transparent"
          : locked ? paper
          : emphasised ? face(colours.wash(down ? 0xD9 / 255 : 0xB3 / 255))
          : active ? face(colours.wash(0x38 / 255))
          : down ? (pane > 0 ? face(colours.wash(0x38 / 255)) : outline) : face("transparent")
-    border.width: 1
+    border.width: cap && !resting ? 0 : 1
     border.color: resting ? Qt.alpha(colours.ground, 0.28) : emphasised ? colours.wash(0xB3 / 255) : (active ? colours.wash(0x80 / 255) : outline)
     opacity: quiet ? 0.12 : 1
 
-    readonly property color ink: (locked || emphasised) ? colours.ground : paper
+    readonly property color ink: white ? colours.ground : paper
     readonly property bool hasSecondary: secondaryLabel.length > 0
 
     // Lit at once, and gone softly.
@@ -74,14 +87,68 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: 55; easing.type: Easing.OutCubic } }
     Behavior on opacity { NumberAnimation { duration: 100 } }
 
+    // The keycap: its face, the light along its top edge and the shade along
+    // its foot, and the hairline inside.
+    Loader {
+        anchors.fill: parent
+        active: root.cap
+        visible: !root.resting
+        sourceComponent: Item {
+            readonly property real edge: Math.max(1, root.height * root.capLook.capEdge)
+            readonly property real inset: root.height * root.capLook.capInset
+            Rectangle {
+                anchors.fill: parent
+                radius: root.radius
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: root.capTop
+                        Behavior on color { enabled: !root.down; ColorAnimation { duration: 90 } }
+                    }
+                    GradientStop {
+                        position: 1
+                        color: root.capFoot
+                        Behavior on color { enabled: !root.down; ColorAnimation { duration: 90 } }
+                    }
+                }
+            }
+            component Edge: Rectangle {
+                id: line
+                required property color tone
+                x: root.radius * 0.7
+                width: parent.width - x * 2
+                height: parent.edge
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Qt.alpha(line.tone, 0) }
+                    GradientStop { position: 0.12; color: line.tone }
+                    GradientStop { position: 0.88; color: line.tone }
+                    GradientStop { position: 1; color: Qt.alpha(line.tone, 0) }
+                }
+            }
+            Edge { visible: !root.white; tone: Qt.rgba(1, 1, 1, 0.18) }
+            Edge { y: parent.height - height; tone: Qt.rgba(0, 0, 0, root.white ? 0.18 : 0.45) }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: parent.inset
+                radius: root.radius - parent.inset
+                color: "transparent"
+                border.width: Math.max(1, root.height * root.capLook.capHairline)
+                border.color: root.white ? "#B9B9C0" : Qt.rgba(0.745, 0.745, 0.776, 0.42)
+            }
+        }
+    }
+
     Text {
         id: secondary
         visible: root.hasSecondary && !root.resting
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(root.height * 0.12 + root.flick * root.height * 0.24)
+        y: Math.round(root.height * (root.cap ? 0.15 : 0.12) + root.flick * root.height * 0.24)
         text: root.secondaryLabel
         color: root.ink
-        opacity: root.secondStrength + root.flick * (1 - root.secondStrength)
+        opacity: second + root.flick * (1 - second)
+        readonly property real second: root.cap ? 0.94 : root.secondStrength
+        font.weight: root.cap ? Font.DemiBold : Font.Normal
         scale: 1 + root.flick * 0.7
         font.pixelSize: Math.max(10, Math.min(root.height * 0.2, 17))
     }
@@ -90,10 +157,11 @@ Rectangle {
         visible: !root.resting && !root.dotGlyph && root.glyph.length === 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * 0.1 + root.flick * root.height * 0.22) : 0
+        anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * (root.cap ? 0.13 : 0.1) + root.flick * root.height * 0.22) : 0
         text: root.label
         color: root.ink
-        opacity: (root.locked || root.active ? 1 : root.labelStrength) * (1 - root.flick * 0.85)
+        opacity: (root.locked || root.active || root.cap ? 1 : root.labelStrength) * (1 - root.flick * 0.85)
+        font.weight: root.cap ? Font.DemiBold : Font.Normal
         font.pixelSize: root.wordLabel ? Math.max(12, Math.min(root.height * 0.24, 20))
                                        : Math.max(14, Math.min(root.height * 0.32, 27))
     }
@@ -104,10 +172,10 @@ Rectangle {
         color: root.ink
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * 0.1 + root.flick * root.height * 0.22) : 0
+        anchors.verticalCenterOffset: root.hasSecondary ? Math.round(root.height * (root.cap ? 0.13 : 0.1) + root.flick * root.height * 0.22) : 0
         width: Math.round(Math.max(18, Math.min(root.height * 0.36, 34)))
         height: width
-        opacity: root.labelStrength * (1 - root.flick * 0.85)
+        opacity: (root.cap ? 1 : root.labelStrength) * (1 - root.flick * 0.85)
     }
 
     Rectangle {
@@ -145,6 +213,7 @@ Rectangle {
         visible: root.resting
         anchors.fill: parent
         anchors.margins: 1
+        z: 1
         radius: root.radius - 1
         color: "transparent"
         border.width: 1

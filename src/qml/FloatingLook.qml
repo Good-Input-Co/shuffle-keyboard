@@ -41,6 +41,17 @@ QtObject {
     readonly property real labelStrength: 0.92
     readonly property real secondStrength: 0.8
 
+    // ---- Keys on glass ----
+    // Where Kadunce lays glass under the keys, each is a black keycap, cut as
+    // the one in inputOS's mark: every share is of the key's side.
+    readonly property real capRadius: 0.2273
+    readonly property real capInset: 0.0536
+    readonly property real capHairline: 0.0179
+    readonly property real capEdge: 0.0143
+    // How solid the caps are, over dark glass and over light.
+    readonly property real capOnDark: 0.5
+    readonly property real capOnLight: 0.82
+
     // Where they will stand if let go at the bottom edge.
     readonly property real landingStrength: 0.2
     readonly property real landingLine: 0.4

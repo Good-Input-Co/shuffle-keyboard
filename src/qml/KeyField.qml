@@ -39,6 +39,8 @@ Item {
     // How floating keys are drawn (KeyCap.qml); docked ones keep the defaults.
     property real pane: 0
     property real paneLine: 0.19
+    property var capLook: null
+    property bool onLight: false
     property real labelStrength: 0.86
     property real secondStrength: 0.45
     property bool resting: false
@@ -889,6 +891,8 @@ Item {
             colours: field.colours
             pane: field.pane
             paneLine: field.paneLine
+            capLook: field.capLook
+            onLight: field.onLight
             labelStrength: field.labelStrength
             secondStrength: field.secondStrength
             resting: field.resting

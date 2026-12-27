@@ -37,6 +37,8 @@ target_sources(plasma-keyboard PRIVATE
     bottomsurfacecoordinator.cpp
     bottomsurfacecoordinator.h
     keysrequest.h
+    keysglass.cpp
+    keysglass.h
     keysseat.cpp
     keysseat.h
     keyssurface.cpp

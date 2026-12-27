@@ -31,7 +31,8 @@ InputPanelWindow {
     // The keys' colours, from the Plasma style: dark unless it is light and
     // its text reads on it, and always dark at the sign-in screen.
     readonly property KeysPalette colours: KeysPalette {
-        light: KeysTheme.light
+        // Keycaps are black whatever the style.
+        light: KeysTheme.light && !root.onGlass
         themeGround: KeysTheme.ground
         themeInk: KeysTheme.ink
         themeRaised: KeysTheme.raised
@@ -42,7 +43,7 @@ InputPanelWindow {
     // clear for predictions, which come after 1.0; the Hide key, not a
     // handle, puts the keys away.
     readonly property real sideGutter: sizing.sideGutter
-    readonly property real cardRadius: floating ? look.cardRadius : 10
+    readonly property real cardRadius: onGlass ? floatCard.key * look.capRadius + floatCard.gap * 0.9 : floating ? look.cardRadius : 10
     readonly property real topStrip: floating ? floatCard.strip : sizing.topStrip
 
     // The card's height and its keys' size: 44% of the screen, or more where
@@ -108,6 +109,17 @@ InputPanelWindow {
     // The line being typed on, once Kadunce has said, on the keys' display.
     property var typingLine: null
     property bool scrolling: false
+    // The glass under floating keys, and what lies straight on it.
+    readonly property bool onGlass: floating && glass.drawn
+    readonly property color glassInk: glass.light ? "#141414" : "#F8F8FF"
+    KeysGlass {
+        id: glass
+        window: floater
+        surface: Qt.size(floater.stands.width, floater.stands.height)
+        card: Qt.rect(floater.cardX, floater.cardY, root.floatCard.width, root.floatCard.height)
+        radius: root.cardRadius
+        shown: root.visible && root.floating && !root.scrolling && root.presence > 0.35
+    }
     readonly property bool handsOnKeys: keyField.activeCount > 0 || floater.carrying
 
     KeysSeat {
@@ -1021,9 +1033,9 @@ InputPanelWindow {
             height: parent.height + (root.floating ? 0 : root.cardRadius)
             radius: root.cardRadius
             visible: !root.scrolling
-            color: root.floating ? Qt.alpha(root.colours.ground, root.look.cardStrength) : root.colours.ground
+            color: root.onGlass ? "transparent" : root.floating ? Qt.alpha(root.colours.ground, root.look.cardStrength) : root.colours.ground
             border.width: 1
-            border.color: root.floating ? root.colours.wash(root.look.cardLine) : root.colours.edge
+            border.color: root.onGlass ? Qt.alpha(root.glassInk, glass.light ? 0.12 : 0.16) : root.floating ? root.colours.wash(root.look.cardLine) : root.colours.edge
         }
 
         // The strip: a line to carry the keys by, and floating, a corner at
@@ -1036,7 +1048,7 @@ InputPanelWindow {
             width: (root.held && root.held.where === "strip" ? 64 : 44) + (root.look.hintWidth - 44) * liftHint.stir
             height: 3
             radius: 1.5
-            color: root.colours.ink
+            color: root.onGlass ? root.glassInk : root.colours.ink
             opacity: root.held && root.held.where === "strip" ? 1 : 0.5 + 0.5 * liftHint.stir
             Behavior on width {
                 enabled: !liftHint.running
@@ -1049,20 +1061,22 @@ InputPanelWindow {
                 id: corner
                 required property string modelData
                 visible: !root.scrolling
-                x: modelData === "left" ? 6 : panel.width - width - 6
-                y: 6
-                width: 9
-                height: 9
+                // Within the frame's own corner, and as round as it.
+                readonly property real away: root.onGlass ? 8 : 6
+                x: modelData === "left" ? away : panel.width - width - away
+                y: away
+                width: root.onGlass ? Math.max(9, root.cardRadius - away) : 9
+                height: width
                 clip: true
                 opacity: root.held && root.held.where === modelData ? 1 : 0.55
                 Rectangle {
                     x: corner.modelData === "left" ? 0 : -width + corner.width
-                    width: 18
-                    height: 18
-                    radius: 6
+                    width: corner.width * 2
+                    height: width
+                    radius: root.onGlass ? corner.width : 6
                     color: "transparent"
                     border.width: 2
-                    border.color: root.colours.ink
+                    border.color: root.onGlass ? root.glassInk : root.colours.ink
                 }
             }
         }
@@ -1113,6 +1127,8 @@ InputPanelWindow {
                 colours: root.colours
                 pane: root.floating ? root.look.keyStrength : 0
                 paneLine: root.look.keyLine
+                capLook: root.onGlass ? root.look : null
+                onLight: glass.light
                 labelStrength: root.floating ? root.look.labelStrength : 0.86
                 secondStrength: root.floating ? root.look.secondStrength : 0.45
                 resting: root.scrolling

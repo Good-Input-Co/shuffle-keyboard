@@ -219,6 +219,9 @@ void KeysSurface::setStands(const QRect &stands)
     Q_EMIT standsChanged();
     wl_subsurface *child = ownSubsurface();
     if (!isExposed() || !child || !surfaceOf(m_panel)) {
+        if (m_joining && child) {
+            wl_subsurface_set_desync(child);
+        }
         m_joining = false;
         m_joinLate.stop();
         m_settle.stop();

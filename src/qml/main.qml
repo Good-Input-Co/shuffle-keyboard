@@ -116,12 +116,9 @@ InputPanelWindow {
         // the time they are off the edge.
         wanted: root.floating || root.held !== null
         fallbackOutput: root.Screen.name
-        onSeatChanged: {
-            // Another display, or one of another size: their place on it. A
-            // dock that came or went moves the seat alone, and not the keys.
-            const display = output + " " + size.width + "x" + size.height;
-            if (root.floating && display !== root.homeDisplay && !floater.carrying) root.goHome();
-        }
+        // Once what is worked out from the seat has heard of it too: the place
+        // on the new display cannot be found with the old one's size.
+        onSeatChanged: Qt.callLater(root.followDisplay)
         onTypingLine: line => {
             const first = root.typingLine === null;
             root.typingLine = line;
@@ -151,6 +148,12 @@ InputPanelWindow {
         PlasmaKeyboardSettings.floatingPlaces = JSON.stringify(places);
         PlasmaKeyboardSettings.save();
         root.traceSpot("left at");
+    }
+    // Another display, or one of another size: their place on it. A dock that
+    // came or went moves the seat alone, and not the keys.
+    function followDisplay() {
+        const display = seat.output + " " + seat.size.width + "x" + seat.size.height;
+        if (root.floating && display !== root.homeDisplay && !floater.carrying) root.goHome();
     }
     // Where the person left them on this display, or low in its middle.
     function goHome() {
@@ -235,6 +238,10 @@ InputPanelWindow {
 
     // The hand on the strip. Every place it reports is how far it has come.
     property var held: null
+    // The room the card can grow into while a corner is pulled, as a card at
+    // its place. The surface takes all of it for as long, so that only the
+    // drawing changes from one step to the next.
+    property var room: null
     property bool overDock: false
     property double lastStripTap: 0
     // where: "strip", "left" or "right". x and y are the press in the card.
@@ -262,14 +269,7 @@ InputPanelWindow {
             hold.moved = true;
         }
         if (hold.where !== "strip") {
-            const left = hold.where === "left";
-            const key = place.pulled(hold.key, dx, dy, left);
-            const card = place.card(key);
-            const at = place.within(left ? hold.x + hold.card.width - card.width : hold.x,
-                                    hold.y + hold.card.height - card.height, card, true);
-            root.floatKey = key;
-            root.floatX = at.x;
-            root.floatY = at.y;
+            root.pullCorner(hold, dx, dy);
             return;
         }
         const y = hold.y + dy;
@@ -277,6 +277,24 @@ InputPanelWindow {
         const at = place.within(hold.x + dx, y, root.floatCard, true);
         root.floatX = at.x;
         root.floatY = at.y;
+    }
+    // A corner pulled: the bottom corner across from it stands still, and the
+    // keys stop growing where the display leaves no more room from there.
+    function pullCorner(hold, dx, dy) {
+        const left = hold.where === "left";
+        // As they are seen: floating keys stand on whole pixels.
+        const still = Math.round(hold.x) + (left ? hold.card.width : 0);
+        const bottom = Math.round(hold.y) + hold.card.height;
+        const largest = Math.max(hold.key, place.largestFrom(still, bottom, left));
+        if (!root.room) {
+            const card = place.card(largest);
+            root.room = { x: left ? still - card.width : still, y: bottom - card.height, card: card };
+        }
+        const key = Math.min(largest, place.pulled(hold.key, dx, dy, left));
+        const card = place.card(key);
+        root.floatKey = key;
+        root.floatX = left ? still - card.width : still;
+        root.floatY = bottom - card.height;
     }
     // Nothing on docked keys says that they lift, so their line does, by
     // rising toward where a hand would take it.
@@ -326,6 +344,11 @@ InputPanelWindow {
         root.held = null;
         const dock = root.overDock && !cancelled;
         root.overDock = false;
+        if (root.room) {
+            root.floatX = Math.round(root.floatX);
+            root.floatY = Math.round(root.floatY);
+            root.room = null;
+        }
         if (!hold || !root.floating) return;
         if (!hold.moved) {
             const now = Date.now();
@@ -370,9 +393,8 @@ InputPanelWindow {
         id: landing
         panel: root
         visible: root.visible && root.floating
-        place: Qt.point(Math.round(root.sideGutter - seat.seat.x), Math.round(seat.size.height - sizing.panelHeight - seat.seat.y))
-        width: root.overDock ? Math.max(1, seat.size.width - root.sideGutter * 2) : 1
-        height: root.overDock ? sizing.panelHeight : 1
+        stands: Qt.rect(Math.round(root.sideGutter - seat.seat.x), Math.round(seat.size.height - sizing.panelHeight - seat.seat.y),
+                        root.overDock ? Math.max(1, seat.size.width - root.sideGutter * 2) : 1, root.overDock ? sizing.panelHeight : 1)
         Rectangle {
             visible: root.overDock
             width: parent.width
@@ -392,12 +414,21 @@ InputPanelWindow {
         onCornerChanged: standPanel(corner, root.floating ? seat.since : 0)
         // Room above for the strip's reach and the accents, and below for the
         // rise as they appear.
-        readonly property real above: Math.ceil(Math.max(root.rowHeight * 0.8 + 24, root.look.grabAbove))
+        function aboveFor(card): real {
+            return Math.ceil(Math.max(card.key * 0.8 + 24, root.look.grabAbove));
+        }
+        function standsFor(x: real, y: real, card): rect {
+            const above = aboveFor(card);
+            return Qt.rect(Math.round(x - seat.seat.x), Math.round(y - seat.seat.y) - above,
+                           Math.ceil(card.width), above + Math.ceil(card.height + root.look.rise));
+        }
+        // The card's corner on this surface.
+        readonly property real cardX: root.room ? root.floatX - seat.seat.x - stands.x : 0
+        readonly property real cardY: root.room ? root.floatY - seat.seat.y - stands.y : aboveFor(root.floatCard)
         visible: landing.visible
-        place: Qt.point(Math.round(root.floatX - seat.seat.x), Math.round(root.floatY - seat.seat.y) - above)
-        width: Math.ceil(root.floatCard.width)
-        height: above + Math.ceil(root.floatCard.height + root.look.rise)
-        touchArea: Qt.rect(0, above - root.look.grabAbove, width, Math.ceil(root.floatCard.height) + root.look.grabAbove)
+        stands: root.room ? standsFor(root.room.x, root.room.y, root.room.card) : standsFor(root.floatX, root.floatY, root.floatCard)
+        touchArea: Qt.rect(Math.floor(cardX), Math.floor(cardY) - root.look.grabAbove,
+                           Math.ceil(root.floatCard.width), Math.ceil(root.floatCard.height) + root.look.grabAbove)
         onCarried: (dx, dy) => root.carryHand(dx, dy)
         onCarryEnded: cancelled => root.letGo(cancelled)
     }
@@ -974,8 +1005,8 @@ InputPanelWindow {
     Rectangle {
         id: panel
         parent: root.floating ? floater.contentItem : root.contentItem
-        x: root.floating ? 0 : root.sideGutter
-        y: root.floating ? floater.above + (1 - root.presence) * root.look.rise : root.height - height + root.carry
+        x: root.floating ? floater.cardX : root.sideGutter
+        y: root.floating ? floater.cardY + (1 - root.presence) * root.look.rise : root.height - height + root.carry
         width: root.floating ? root.floatCard.width : root.width - root.sideGutter * 2
         height: root.panelHeight
         opacity: root.floating ? root.presence : 1

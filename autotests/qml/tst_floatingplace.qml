@@ -110,6 +110,30 @@ Item {
             compare(tablet.pulled(50, -9000, 0, false), tablet.smallestKey);
         }
 
+        // The corner across from the one pulled stands still, so the card may
+        // grow only into the room there is from it.
+        function test_theyGrowIntoTheRoomThereIs_data() {
+            return [{ tag: "right, from the left side", left: false, still: 8, foot: 796, whole: true },
+                    { tag: "right, from the middle", left: false, still: 640, foot: 796 },
+                    { tag: "left, from the middle", left: true, still: 640, foot: 796 },
+                    { tag: "left, high up", left: true, still: 1272, foot: 300 }];
+        }
+        function test_theyGrowIntoTheRoomThereIs(data) {
+            const key = tablet.largestFrom(data.still, data.foot, data.left);
+            const card = tablet.card(key);
+            const x = data.left ? data.still - card.width : data.still;
+            verify(x >= look.sideMargin && x + card.width <= tablet.screenWidth - look.sideMargin, x + " " + card.width);
+            verify(data.foot - card.height >= look.topMargin, card.height);
+            if (data.whole) {
+                compare(key, tablet.largestKey);
+            } else {
+                const more = tablet.card(key + 0.1);
+                verify(key < tablet.largestKey);
+                verify(more.width > (data.left ? data.still - look.sideMargin : tablet.screenWidth - look.sideMargin - data.still)
+                       || more.height > data.foot - look.topMargin);
+            }
+        }
+
         function test_theyDockOnlyAtTheBottomEdge() {
             const card = tablet.card(60);
             verify(!tablet.docks(800 - card.height, card, 500));

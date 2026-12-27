@@ -44,7 +44,7 @@ drawn at either end as well.
 | Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. The line rises twice to say so, the first three times the keys come up at most, until you do it. |
 | Drag floating keys by the strip | They go where you take them, as far as the display's edges. |
 | Let floating keys go at the bottom edge | They dock there. While you hold them there, the place they will take is marked. |
-| Drag either corner of floating keys | They grow and shrink; the opposite corner stays. |
+| Drag either corner of floating keys | They grow and shrink, as far as the display has room; the bottom corner across from it stands still. |
 | Double-tap the strip of floating keys | Small, or back to full size. |
 | Type on small floating keys | The letter shows again above your finger. |
 | Scroll the work beneath floating keys | Only their outlines show until it rests. |

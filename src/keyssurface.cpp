@@ -10,6 +10,7 @@
 #include <QMutex>
 #include <QPlatformSurfaceEvent>
 #include <QRunnable>
+#include <QSemaphore>
 #include <QTouchEvent>
 #include <QtGui/private/qeventpoint_p.h>
 #include <qpa/qplatformwindow_p.h>
@@ -121,8 +122,17 @@ KeysSurface::KeysSurface(QWindow *parent)
     m_settle.setSingleShot(true);
     m_settle.setInterval(120);
     connect(&m_settle, &QTimer::timeout, this, [this] {
-        setPosition(m_place);
+        // Not under a hand, where the frame it costs would show.
+        if (m_carrying) {
+            m_settle.start();
+        } else {
+            setPosition(m_place);
+        }
     });
+    // Should the new size never be drawn, the place is not kept waiting.
+    m_joinLate.setSingleShot(true);
+    m_joinLate.setInterval(250);
+    connect(&m_joinLate, &QTimer::timeout, this, &KeysSurface::join);
     m_follow.setSingleShot(true);
     m_follow.setInterval(0);
     connect(&m_follow, &QTimer::timeout, this, &KeysSurface::followCarrier);
@@ -181,9 +191,10 @@ void KeysSurface::setTouchArea(const QRect &area)
         return;
     }
     m_touchArea = area;
-    // Qt keeps it for a surface made anew; the one there is told now.
-    setMask(QRegion(area));
-    applyTouchArea();
+    // Carried, it takes none, whatever its shape; it hears when it is let go.
+    if (!m_carrying) {
+        applyTouchArea();
+    }
     Q_EMIT touchAreaChanged();
 }
 
@@ -193,34 +204,103 @@ void KeysSurface::aimAt(wl_surface *surface)
     m_target->surface = surface;
 }
 
-QPoint KeysSurface::place() const
+QRect KeysSurface::stands() const
 {
-    return m_place;
+    return m_stands;
 }
 
-void KeysSurface::setPlace(const QPoint &place)
+void KeysSurface::setStands(const QRect &stands)
 {
-    if (m_place == place) {
+    if (m_stands == stands) {
         return;
     }
-    m_place = place;
-    Q_EMIT placeChanged();
+    const bool resized = m_stands.size() != stands.size();
+    m_stands = stands;
+    Q_EMIT standsChanged();
+    wl_subsurface *child = ownSubsurface();
+    if (!isExposed() || !child || !surfaceOf(m_panel)) {
+        m_joining = false;
+        m_joinLate.stop();
+        m_settle.stop();
+        setGeometry(stands);
+        m_place = stands.topLeft();
+        m_placeHeard = m_place;
+        return;
+    }
+    if (resized) {
+        if (!m_joining) {
+            // From here the compositor keeps what is drawn on this surface to
+            // itself until its parent says so (join()). A frame begun at the
+            // old size is let through first.
+            waitForDrawing();
+            wl_subsurface_set_sync(child);
+            m_joining = true;
+        }
+        m_settle.stop();
+        // Qt repeats the place with every size, so it is given the one shown.
+        setGeometry(QRect(m_place, stands.size()));
+        m_joinLate.start();
+    } else if (!m_joining) {
+        moveThere();
+    }
+}
+
+void KeysSurface::moveThere()
+{
+    wl_surface *parent = surfaceOf(m_panel);
+    wl_subsurface *child = ownSubsurface();
+    if (!parent || !child) {
+        return;
+    }
+    m_place = m_stands.topLeft();
     // The panel has nothing on it to draw, so the word that its child has
     // moved needs no frame of its own.
-    wl_surface *parent = isExposed() ? surfaceOf(m_panel) : nullptr;
-    auto *wayland = handle() ? nativeInterface<QNativeInterface::Private::QWaylandWindow>() : nullptr;
-    auto *child = wayland ? wayland->surfaceRole<wl_subsurface>() : nullptr;
-    if (!parent || !child) {
-        m_settle.stop();
-        setPosition(place);
-        m_placeHeard = place;
-        return;
-    }
-    wl_subsurface_set_position(child, place.x(), place.y());
+    wl_subsurface_set_position(child, m_place.x(), m_place.y());
     wl_surface_commit(parent);
-    askWhenHeard(place);
+    askWhenHeard(m_place);
     wl_display_flush(waylandApplication()->display());
     m_settle.start();
+}
+
+void KeysSurface::join()
+{
+    if (!m_joining) {
+        return;
+    }
+    m_joining = false;
+    m_joinLate.stop();
+    moveThere();
+    if (wl_subsurface *child = ownSubsurface()) {
+        wl_subsurface_set_desync(child);
+        wl_display_flush(waylandApplication()->display());
+    }
+}
+
+void KeysSurface::waitForDrawing()
+{
+    // Said by the word's end, not by its run: Qt drops it unsaid where
+    // nothing is being drawn.
+    class Done : public QRunnable
+    {
+    public:
+        explicit Done(const std::shared_ptr<QSemaphore> &done)
+            : m_done(done)
+        {
+        }
+        ~Done() override
+        {
+            m_done->release();
+        }
+        void run() override
+        {
+        }
+
+    private:
+        std::shared_ptr<QSemaphore> m_done;
+    };
+    const auto done = std::make_shared<QSemaphore>();
+    scheduleRenderJob(new Done(done), QQuickWindow::NoStage);
+    done->tryAcquire(1, 100);
 }
 
 void KeysSurface::askWhenHeard(const QPoint &place)
@@ -277,8 +357,18 @@ wl_surface *KeysSurface::ownSurface() const
     return surfaceOf(const_cast<KeysSurface *>(this));
 }
 
+wl_subsurface *KeysSurface::ownSubsurface() const
+{
+    auto *wayland = handle() ? nativeInterface<QNativeInterface::Private::QWaylandWindow>() : nullptr;
+    return wayland ? wayland->surfaceRole<wl_subsurface>() : nullptr;
+}
+
 void KeysSurface::applyTouchArea()
 {
+    if (!m_carrying) {
+        // Qt keeps it for a surface made anew; the one there is told now.
+        setMask(QRegion(m_touchArea));
+    }
     // Straight to the compositor. A window's mask waits for the next frame it
     // draws, and keys being carried draw none, so a carry would begin or end
     // without KWin hearing of it. Sent from the thread that draws, between
@@ -595,11 +685,16 @@ bool KeysSurface::event(QEvent *event)
         if (event->type() == QEvent::PlatformSurface
             && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed) {
             aimAt(nullptr);
+            // What is made in its place waits for nothing.
+            m_joining = false;
+            m_joinLate.stop();
         }
         const bool handled = QQuickWindow::event(event);
         // The surface is made anew each time the keys are shown.
         if (event->type() == QEvent::Expose) {
             applyTouchArea();
+            // Qt has drawn the frame by the time it returns from this.
+            join();
         }
         return handled;
     }

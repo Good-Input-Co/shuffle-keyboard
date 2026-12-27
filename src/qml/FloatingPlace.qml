@@ -116,6 +116,27 @@ QtObject {
         return keyWithin(key + (out / totalUnits - dy / 4 * 0.9) * 0.56);
     }
 
+    // The largest key a card can have with one bottom corner standing still:
+    // the left one at that x, or the right one where the left is pulled.
+    function largestFrom(still: real, bottom: real, leftCorner: bool): real {
+        const wide = leftCorner ? still - look.sideMargin : screenWidth - look.sideMargin - still;
+        const high = bottom - look.topMargin;
+        const fits = key => {
+            const size = card(key);
+            return size.width <= wide && size.height <= high;
+        };
+        let least = smallestKey, most = largestKey;
+        if (fits(most)) {
+            return most;
+        }
+        for (let i = 0; i < 24; ++i) {
+            const middle = (least + most) / 2;
+            if (fits(middle)) least = middle;
+            else most = middle;
+        }
+        return least;
+    }
+
     function docks(y: real, card: var, handY: real): bool {
         return y + card.height > screenHeight + look.dockPast || handY > screenHeight - look.dockHand;
     }

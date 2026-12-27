@@ -18,6 +18,7 @@ struct wl_callback;
 struct wl_pointer;
 struct wl_registry;
 struct wl_seat;
+struct wl_subsurface;
 struct wl_surface;
 struct wl_touch;
 
@@ -46,9 +47,10 @@ class KeysSurface : public QQuickWindow
     Q_PROPERTY(QRect touchArea READ touchArea WRITE setTouchArea NOTIFY touchAreaChanged)
     /// Where the panel's own corner stands on the display.
     Q_PROPERTY(QPointF panelCorner READ panelCorner NOTIFY panelCornerChanged)
-    /// Where this surface stands, from the panel's corner. Moved by this, not
-    /// by x and y, which Qt draws a frame for each time.
-    Q_PROPERTY(QPoint place READ place WRITE setPlace NOTIFY placeChanged)
+    /// Where this surface stands, from the panel's corner, and its size. Set by
+    /// this, not by x, y, width and height: Qt draws a frame for each move, and
+    /// shows a new size a frame or more after the place that goes with it.
+    Q_PROPERTY(QRect stands READ stands WRITE setStands NOTIFY standsChanged)
     Q_PROPERTY(bool carrying READ carrying NOTIFY carryingChanged)
 
 public:
@@ -59,8 +61,8 @@ public:
     void setPanel(QQuickWindow *panel);
     QRect touchArea() const;
     void setTouchArea(const QRect &area);
-    QPoint place() const;
-    void setPlace(const QPoint &place);
+    QRect stands() const;
+    void setStands(const QRect &stands);
     QPointF panelCorner() const;
     /// The panel has stood at this corner since then, on the clock touches are
     /// told by; 0 for now.
@@ -84,7 +86,7 @@ public:
 Q_SIGNALS:
     void panelChanged();
     void touchAreaChanged();
-    void placeChanged();
+    void standsChanged();
     void panelCornerChanged();
     void carryingChanged();
     /// How far the hand has come since the carry began.
@@ -129,6 +131,12 @@ private:
     void finishCarry(bool cancelled);
     void followCarrier();
     wl_surface *ownSurface() const;
+    wl_subsurface *ownSubsurface() const;
+    /// Tell the compositor where this surface stands now.
+    void moveThere();
+    /// Show the size drawn and its place, both at once.
+    void join();
+    void waitForDrawing();
     void applyTouchArea();
 
     /// Fingers and the mouse are listened to themselves, below Qt, for as long
@@ -142,8 +150,13 @@ private:
 
     QPointer<QQuickWindow> m_panel;
     std::shared_ptr<Target> m_target;
+    QRect m_stands;
+    /// The place the compositor was last told.
     QPoint m_place;
     QTimer m_settle;
+    /// A new size is being drawn, and its place waits to be shown with it.
+    bool m_joining = false;
+    QTimer m_joinLate;
     QTimer m_follow;
     QRect m_touchArea;
     QPointF m_panelCorner;

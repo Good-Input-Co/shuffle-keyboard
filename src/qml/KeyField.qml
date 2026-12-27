@@ -169,6 +169,9 @@ Item {
         return out;
     }
     readonly property var keys: buildKeys(activeLayer, unitPitch, rowHeight, keyGap)
+    // Which keys there are, whatever their size: keys that only grow or shrink
+    // are the same keys, and are not made again for each step of it.
+    readonly property var layerKeys: buildKeys(activeLayer, 1, 1, 0)
 
     function keyOfKind(kind) {
         for (const key of keys) {
@@ -874,11 +877,14 @@ Item {
     }
 
     Repeater {
-        model: field.keys
+        model: field.layerKeys
 
         KeyCap {
             id: cap
+            required property int index
             required property var modelData
+            // Its place now. A layer that is on its way out has none.
+            readonly property var spot: field.keys[index] || modelData
             readonly property var touch: field.stateOn(modelData.id)
             colours: field.colours
             pane: field.pane
@@ -886,10 +892,10 @@ Item {
             labelStrength: field.labelStrength
             secondStrength: field.secondStrength
             resting: field.resting
-            x: modelData.x
-            y: modelData.y
-            width: modelData.w
-            height: modelData.h
+            x: spot.x
+            y: spot.y
+            width: spot.w
+            height: spot.h
             label: field.labelFor(modelData)
             glyph: field.glyphFor(modelData)
             secondaryLabel: field.secondaryFor(modelData)
@@ -912,7 +918,7 @@ Item {
             // Over its neighbours, for what it shows above itself.
             z: down ? 1 : 0
             preview: field.previews && modelData.kind === "char" && down && field.accentPopup === null
-                     && modelData.y - height - 4 >= field.ceiling
+                     && spot.y - height - 4 >= field.ceiling
 
             Accessible.role: Accessible.Button
             Accessible.name: field.spokenFor(modelData)

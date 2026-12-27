@@ -734,6 +734,12 @@ InputPanelWindow {
                                               ? PlasmaKeyboardSettings.enabledLocales : [locale];
     }
 
+    // Whether this language is the one written: the one chosen on the keys, else
+    // the first of those set, as none is chosen until a person does.
+    function writes(language) {
+        return (VirtualKeyboardSettings.locale || VirtualKeyboardSettings.activeLocales[0] || "").startsWith(language);
+    }
+
     // A window that went while its keys were still on screen, rather than
     // once they had travelled out, was taken away under them: a field handing
     // over to the next one can hide it for a frame or two, the Tette Dot's
@@ -1061,7 +1067,7 @@ InputPanelWindow {
                 keyGap: root.keyGap
                 terminal: thing.contentPurpose === 12
                 prose: thing.prose
-                catchesMisses: PlasmaKeyboardSettings.nearMissesCaught && VirtualKeyboardSettings.locale.startsWith("en")
+                catchesMisses: PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;
                     inputEngine.InputContext.commit(". ", -1, 1);

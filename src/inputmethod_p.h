@@ -112,6 +112,9 @@ protected:
     void keyboard_modifiers(uint32_t serial, uint32_t mods_depressed, uint32_t mods_latched, uint32_t mods_locked, uint32_t group) override;
 
 private:
+    /// The modifiers this key turns on while it is held.
+    quint32 modifiersOf(uint32_t key) const;
+
     InputMethodContext *m_parent;
     uint32_t mKeymapFormat = WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1;
     QXkbCommon::ScopedXKBContext mXkbContext;

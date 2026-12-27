@@ -44,6 +44,8 @@ Item {
             field.lastControlTap = 0;
             field.lastAltTap = 0;
             field.terminal = false;
+            field.silent = false;
+            field.unsure = false;
             field.prose = false;
             field.shiftOffered = false;
             field.reach = 0;
@@ -845,7 +847,12 @@ Item {
                 for (let x = to; x <= end; x += 10) touchEvent(field).move(0, field, x, del.y).commit();
             }
             wait(260);
+            // Whatever the application shows, the key says how many.
+            compare(field.labelFor(find("delete")), String(steps - (back || 0)));
+            compare(field.glyphFor(find("delete")), "");
             touchEvent(field).release(0, field, end, del.y).commit();
+            compare(field.labelFor(find("delete")), "");
+            compare(field.glyphFor(find("delete")), "delete");
         }
 
         function test_delete_scrub_selects_then_deletes() {
@@ -865,6 +872,35 @@ Item {
             const ks = keysSent();
             compare(ks.length, 4);
             verify(ks.every(k => k[0] === Qt.Key_Backspace && k[1] === 0));
+        }
+
+        function test_delete_sends_only_backspaces_where_no_text_is_shared() {
+            field.silent = true;
+            dragDelete(4);
+            compare(keysSent(), [1, 2, 3, 4].map(() => [Qt.Key_Backspace, 0]));
+            sent.clear();
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            touchEvent(field).move(0, field, del.x - field.wordFlick * 1.5, del.y).commit();
+            touchEvent(field).release(0, field, del.x - field.wordFlick * 1.5, del.y).commit();
+            compare(keysSent(), [[Qt.Key_Backspace, 0]]);
+        }
+        function test_marks_stay_marks_once_begun() {
+            // Marked back to the start, the text before the cursor is gone.
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            touchEvent(field).move(0, field, del.x - field.deleteStart - field.deleteStep * 0.5, del.y).commit();
+            wait(260);
+            field.silent = true;
+            touchEvent(field).move(0, field, del.x - field.deleteStart - field.deleteStep * 1.5, del.y).commit();
+            touchEvent(field).release(0, field, del.x - field.deleteStart - field.deleteStep * 1.5, del.y).commit();
+            compare(keysSent(), [[Qt.Key_Left, Qt.ShiftModifier], [Qt.Key_Left, Qt.ShiftModifier], [Qt.Key_Backspace, 0]]);
+        }
+        function test_nothing_is_kept_where_a_password_may_be_asked() {
+            field.prose = true;
+            field.unsure = true;
+            tap(find("char", "a"));
+            compare(field.typed, "");
         }
 
         function test_flicking_delete_deletes_a_word() {

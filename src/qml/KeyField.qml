@@ -21,6 +21,12 @@ Item {
     // An application that does not share its text: the delete scrub counts on
     // the key instead of selecting, and a word goes with Ctrl+W.
     property bool terminal: false
+    // An application that says no text is before the cursor: an empty field, or
+    // a terminal that doesn't name itself. Selecting there could type control
+    // codes, so Delete sends Backspaces alone.
+    property bool silent: false
+    // It also asks for no capitals, so it may be at a hidden password.
+    property bool unsure: false
     // Words are being written, not a password, an address or a command: two
     // spaces make a full stop, and a space after a symbol returns the letters.
     property bool prose: false
@@ -341,14 +347,14 @@ Item {
         if (pending) shiftActive = true;
         remember(text);
         // One mark in the middle of a word, as in don't.
-        if (prose && activeLayer === "symbols" && text === "'") activeLayer = "letters";
+        if (prose && !unsure && activeLayer === "symbols" && text === "'") activeLayer = "letters";
     }
     // The last two characters typed with nothing else between, and only where
     // sentences are written: nothing of a password is kept.
     property string typed: ""
     property real typedAt: 0
     function remember(text) {
-        typed = prose ? (typed + text).slice(-2) : "";
+        typed = prose && !unsure ? (typed + text).slice(-2) : "";
         typedAt = Date.now();
     }
     // The text an application says is before the cursor, with what was only
@@ -367,7 +373,7 @@ Item {
         lastSpace = twice ? 0 : now;
         if (twice && endSentence()) typed = ". ";
         else typeCharacter(" ", false);
-        if (prose && activeLayer === "symbols") activeLayer = "letters";
+        if (prose && !unsure && activeLayer === "symbols") activeLayer = "letters";
     }
     function typeText(text) {
         keyRequested(keyCodeFor(text), text, modifierMask(text !== text.toLowerCase()));
@@ -397,7 +403,7 @@ Item {
     }
     function deleteWord() {
         if (terminal) keyRequested(Qt.Key_W, "w", Qt.ControlModifier);
-        else keyRequested(Qt.Key_Backspace, "", Qt.ControlModifier);
+        else keyRequested(Qt.Key_Backspace, "", silent ? Qt.NoModifier : Qt.ControlModifier);
     }
     function arrow(kind) {
         sendSpecial({ left: Qt.Key_Left, up: Qt.Key_Up, down: Qt.Key_Down, right: Qt.Key_Right }[kind], "");
@@ -743,7 +749,7 @@ Item {
                 collapseMarks();
                 deleteWord();
             } else if (markCount > 0) {
-                if (terminal) {
+                if (counting) {
                     for (let i = 0; i < markCount; ++i) sendStep(Qt.Key_Backspace, Qt.NoModifier);
                 } else {
                     sendStep(Qt.Key_Backspace, Qt.NoModifier);
@@ -835,17 +841,20 @@ Item {
     }
 
     // Marks are a selection grown with Shift+Left, so the application shows
-    // exactly what lifting deletes; a terminal has none, and counts.
+    // exactly what lifting deletes. A terminal, or one that shares no text,
+    // has none, and they are counted.
+    property bool counting: false
     function setMarks(count) {
+        if (markCount === 0) counting = terminal || silent;
         count = Math.max(0, count);
-        if (!terminal) {
+        if (!counting) {
             for (let i = markCount; i < count; ++i) sendStep(Qt.Key_Left, Qt.ShiftModifier);
             for (let i = markCount; i > count; --i) sendStep(Qt.Key_Right, Qt.ShiftModifier);
         }
         markCount = count;
     }
     function collapseMarks() {
-        if (!terminal && markCount > 0) sendStep(Qt.Key_Right, Qt.NoModifier);
+        if (!counting && markCount > 0) sendStep(Qt.Key_Right, Qt.NoModifier);
         markCount = 0;
     }
 
@@ -891,7 +900,7 @@ Item {
         case "alt": return "Alt";
         case "space": return "Space";
         case "num": return waiting !== "" ? waiting : activeLayer === "letters" ? "123" : "ABC";
-        case "delete": return terminal && markCount > 0 ? String(markCount) : "";
+        case "delete": return markCount > 0 ? String(markCount) : "";
         }
         return "";
     }
@@ -922,7 +931,7 @@ Item {
         return labelFor(key);
     }
     function glyphFor(key) {
-        if (key.kind === "delete") return terminal && markCount > 0 ? "" : "delete";
+        if (key.kind === "delete") return markCount > 0 ? "" : "delete";
         if (key.kind === "emoji") return "emoji";
         if (["left", "right", "up", "down", "hide"].indexOf(key.kind) >= 0) return key.kind;
         return "";

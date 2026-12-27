@@ -128,11 +128,11 @@ terminals included.
 
 | Input | What happens |
 | --- | --- |
-| Drag left from Delete | The characters before the cursor are marked, one more for each step the finger moves. |
+| Drag left from Delete | The characters before the cursor are marked, one more for each step the finger moves. The key shows how many in place of its arrow. |
 | Slide back toward Delete | Marks come off one step at a time. Back at the key, nothing is marked. |
 | Lift after a drag | The marked characters are deleted. |
-| Flick left from Delete | Deletes the word before the cursor, as Ctrl, Backspace does in that application, or Ctrl, W in a terminal. |
-| Drag in an application that does not share its text, such as a terminal | The count shows on the key in place of a mark, and lifting sends that many Backspaces. |
+| Flick left from Delete | Deletes the word before the cursor, as Ctrl, Backspace does in that application, or Ctrl, W in a terminal. One character where the application shares no text, as Konsole does not. |
+| Drag in an application that does not share its text, such as a terminal | Nothing is marked: the count on the key says how many, and lifting sends that many Backspaces. |
 
 ### A physical keyboard
 

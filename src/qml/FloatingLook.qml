@@ -47,7 +47,6 @@ QtObject {
     readonly property real capRadius: 0.2273
     readonly property real capInset: 0.0536
     readonly property real capHairline: 0.0179
-    readonly property real capEdge: 0.0143
     // How solid the caps are, over dark glass and over light.
     readonly property real capOnDark: 0.5
     readonly property real capOnLight: 0.82

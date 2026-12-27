@@ -94,14 +94,13 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: 55; easing.type: Easing.OutCubic } }
     Behavior on opacity { NumberAnimation { duration: 100 } }
 
-    // The keycap: its face, the light along its top edge and the shade along
-    // its foot, and the hairline inside.
+    // The keycap: its face, and the one hairline inside. The mark's light along
+    // the top edge is left out: on dark glass it reads as a second line.
     Loader {
         anchors.fill: parent
         active: root.cap
         visible: !root.resting
         sourceComponent: Item {
-            readonly property real edge: Math.max(1, root.height * root.capLook.capEdge)
             readonly property real inset: root.height * root.capLook.capInset
             Rectangle {
                 anchors.fill: parent
@@ -119,22 +118,6 @@ Rectangle {
                     }
                 }
             }
-            component Edge: Rectangle {
-                id: line
-                required property color tone
-                x: root.radius * 0.7
-                width: parent.width - x * 2
-                height: parent.edge
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Qt.alpha(line.tone, 0) }
-                    GradientStop { position: 0.12; color: line.tone }
-                    GradientStop { position: 0.88; color: line.tone }
-                    GradientStop { position: 1; color: Qt.alpha(line.tone, 0) }
-                }
-            }
-            Edge { visible: !root.white; tone: Qt.rgba(1, 1, 1, 0.18) }
-            Edge { y: parent.height - height; tone: Qt.rgba(0, 0, 0, root.white ? 0.18 : 0.45) }
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: parent.inset

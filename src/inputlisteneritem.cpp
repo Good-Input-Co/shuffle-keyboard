@@ -293,6 +293,11 @@ QString InputListenerItem::textBefore() const
     return QString::fromUtf8(text.first(std::min<qsizetype>(cursor, text.size())));
 }
 
+bool InputListenerItem::sentences() const
+{
+    return prose() && (uint32_t(m_input.contentHint()) & InputPlugin::content_hint_auto_capitalization);
+}
+
 OverlayController *InputListenerItem::overlayController() const
 {
     return m_overlayController;

@@ -58,11 +58,11 @@ drawn at either end as well.
 | Slide from Shift to a letter | Types it as a capital. |
 | Slide from `123` to a symbol | Types it, and the letters return. |
 | Hold Shift, Ctrl, Alt or `123` and tap other keys | It applies to each of them, until you lift it. |
-| Begin a sentence | Shift lights by itself and the first letter is a capital. Tap Shift first for a small one. Not in passwords, addresses, numbers, terminals or the sign-in screen, and it can be turned off with `autoCapitalizationEnabled`. |
+| Begin a sentence | Shift lights by itself and the first letter is a capital. Tap Shift first for a small one. Not in passwords, addresses, numbers, terminals or the sign-in screen, nor for the first letter where the application neither asks for capitals nor shares its text, and it can be turned off with `autoCapitalizationEnabled`. |
 | Tap the space bar twice quickly after a word | A full stop and a space, where the application shares its text with the Keyboard; two spaces elsewhere. |
 | Tap the space bar after a symbol, or tap `'` | Types it, and the letters return. Not in a terminal. |
 | Touch the edge of floating keys, beside a key | The nearest key's. |
-| Land between two letters while writing English | The likelier of the two after the letters just typed. The middle of a letter always types that letter. Not in passwords, addresses, terminals or the sign-in screen, and it can be turned off with `nearMissesCaught`. |
+| Land between two letters while writing English | The likelier of the two after the letters just typed. The middle of a letter always types that letter. Only where the application asks for capitals at a sentence's start, as Qt and Chromium do and terminals and Firefox do not, and it can be turned off with `nearMissesCaught`. |
 | Tap the same key twice quickly | Types it twice. |
 | Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below where floating keys have no room above. Slide to one and lift to type it; lift off them to type nothing. |
 | Hold any other key but Delete or the space bar | Types it once, as your finger lifts. There is no repeat. |

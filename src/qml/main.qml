@@ -708,9 +708,13 @@ InputPanelWindow {
     // cursor says it does. It is asked for again after each change to it, and
     // no more often, so a Shift tapped off stays off. An application names a
     // field's kind just after the field, so all it has to say is heard first.
+    // One that asks for no capitals and shares no text may be a terminal at a
+    // password: its first letter stays as it is.
     function offerCapital() {
+        const shared = thing.textBefore();
+        const before = keyField.asTyped(shared);
         keyField.offerCapital(thing.prose && PlasmaKeyboardSettings.autoCapitalizationEnabled
-                              && keyField.beginsSentence(thing.textBefore()));
+                              && (thing.sentences || shared !== "") && keyField.beginsSentence(before));
     }
     Connections {
         target: thing
@@ -1067,7 +1071,7 @@ InputPanelWindow {
                 keyGap: root.keyGap
                 terminal: thing.contentPurpose === 12
                 prose: thing.prose
-                catchesMisses: PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
+                catchesMisses: thing.sentences && PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;
                     inputEngine.InputContext.commit(". ", -1, 1);

@@ -48,6 +48,7 @@ Item {
             field.reach = 0;
             field.catchesMisses = false;
             field.typed = "";
+            field.typedAt = 0;
             field.lastSpace = 0;
             field.markCount = 0;
             field.lastShiftTap = 0;
@@ -331,6 +332,23 @@ Item {
             ];
         }
         function test_a_sentence_begins(data) { compare(field.beginsSentence(data.text), data.begins); }
+        function test_an_application_may_be_a_letter_behind_data() {
+            return [
+                { tag: "caught up", shared: "Yes. ", typed: ". ", text: "Yes. " },
+                { tag: "a space behind", shared: "Yes.", typed: ". ", text: "Yes. " },
+                { tag: "a letter behind", shared: "Yes. ", typed: " t", text: "Yes. t" },
+                { tag: "a hard space", shared: "Yes.\u00a0", typed: ". ", text: "Yes.\u00a0" },
+                { tag: "the first letter", shared: "", typed: "t", text: "" }
+            ];
+        }
+        function test_an_application_may_be_a_letter_behind(data) {
+            field.typed = data.typed;
+            field.typedAt = Date.now();
+            compare(field.asTyped(data.shared), data.text);
+            // Long after, the cursor may be anywhere.
+            field.typedAt = Date.now() - 1000;
+            compare(field.asTyped(data.shared), data.shared);
+        }
         function test_an_offered_capital_is_for_letters_alone() {
             field.offerCapital(true);
             verify(field.shiftActive);

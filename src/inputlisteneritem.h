@@ -30,6 +30,9 @@ class InputListenerItem : public QQuickItem
     /// Whether the field takes writing: not a password, an address, a number
     /// or a command, and not the sign-in screen's name.
     Q_PROPERTY(bool prose READ prose NOTIFY contentPurposeChanged)
+    /// Whether it also asks for a capital where a sentence begins. A terminal
+    /// says nothing of what it is, so it is known by not asking.
+    Q_PROPERTY(bool sentences READ sentences NOTIFY contentPurposeChanged)
 
     /**
      * Controller for overlay popups (diacritics, emoji, text expansion).
@@ -56,6 +59,7 @@ public:
     OverlayController *overlayController() const;
     int contentPurpose() const;
     bool prose() const;
+    bool sentences() const;
 
     /// The text before the cursor, as far as the application shares it.
     Q_INVOKABLE QString textBefore() const;

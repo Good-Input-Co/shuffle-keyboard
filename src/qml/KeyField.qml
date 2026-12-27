@@ -294,7 +294,19 @@ Item {
     // The last two characters typed with nothing else between, and only where
     // sentences are written: nothing of a password is kept.
     property string typed: ""
-    function remember(text) { typed = prose ? (typed + text).slice(-2) : ""; }
+    property real typedAt: 0
+    function remember(text) {
+        typed = prose ? (typed + text).slice(-2) : "";
+        typedAt = Date.now();
+    }
+    // The text an application says is before the cursor, with what was only
+    // just typed: Firefox is always a letter behind.
+    function asTyped(shared) {
+        if (shared === "" || typed === "" || Date.now() - typedAt > 400) return shared;
+        const plain = shared.replace(/[^\S\n]/g, " ");
+        if (plain.endsWith(typed)) return shared;
+        return typed.length === 2 && plain.endsWith(typed[0]) ? shared + typed[1] : shared + typed;
+    }
     onProseChanged: typed = ""
     property real lastSpace: 0
     function typeSpace() {

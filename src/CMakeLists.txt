@@ -109,6 +109,7 @@ ecm_add_qml_module(plasma-keyboard
 ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/main.qml
     qml/KeyField.qml
+    qml/NextLetter.js
     qml/KeyCap.qml
     qml/KeyGlyph.qml
     qml/KeysPalette.qml

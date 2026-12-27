@@ -200,6 +200,11 @@ two spaces for a full stop, a slide to the right key, and the letters back after
 a symbol. They rest on what the application says of its text field, and none of
 them changes a word already typed.
 
+A letter that lands between two keys goes to the likelier one. How likely comes
+from a table of how English letters follow one another (`src/nextletter/make.py`),
+fixed in the build: nothing typed is learned, kept or sent, and only the last
+two letters are looked at.
+
 There is no history scrub. [`INPUT.md`](INPUT.md) § Caret trackpad and
 § Delete give each input.
 

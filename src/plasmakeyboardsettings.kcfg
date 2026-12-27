@@ -51,5 +51,9 @@
             <label>Where floating keys were left on each display, and how big, as JSON.</label>
             <default></default>
         </entry>
+        <entry key="liftHintsShown" type="int">
+            <label>How often docked keys have shown that they can be lifted.</label>
+            <default>0</default>
+        </entry>
     </group>
 </kcfg>

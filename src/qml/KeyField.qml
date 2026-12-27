@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 */
 
 import QtQuick
+import "NextLetter.js" as NextLetter
 
 // The keys: the original footprint, twelve and a half units across and centred
 // on the card, four rows, and one surface that reads every
@@ -201,6 +202,36 @@ Item {
             }
         }
         return null;
+    }
+    // Whether a finger that lands between two letters takes the likelier one
+    // (nearMiss). Only where English sentences are written.
+    property bool catchesMisses: false
+    // Off a letter's middle, its border with each neighbour moves toward the
+    // less likely of the two after the letters just typed. A finger that lands
+    // in the middle, sureHalf keys from it at most, always takes that letter.
+    readonly property real sureHalf: 0.3
+    readonly property real borderStep: 0.05
+    readonly property real borderMost: 0.2
+    function nearMiss(under, x, y) {
+        const letter = /^[a-z]$/;
+        if (!catchesMisses || !prose || activeLayer !== "letters" || !under || under.kind !== "char" || !letter.test(under.ch)
+                || typed === "") return under;
+        const away = key => ({ x: (x - key.x - key.w / 2) / unitPitch, y: (y - key.y - key.h / 2) / (rowHeight + keyGap) });
+        const here = away(under);
+        if (Math.abs(here.x) <= sureHalf && Math.abs(here.y) <= sureHalf) return under;
+        let best = under, lead = 0;
+        for (const key of keys) {
+            if (key === under || key.kind !== "char" || !letter.test(key.ch)) continue;
+            const there = away(key);
+            if (Math.abs(there.x) >= 1 || Math.abs(there.y) >= 1) continue;
+            const moved = Math.max(-borderMost, Math.min(borderMost, borderStep * NextLetter.likelier(typed, key.ch, under.ch)));
+            const by = (Math.hypot(here.x, here.y) - Math.hypot(there.x, there.y)) / 2 + moved;
+            if (by > lead) {
+                best = key;
+                lead = by;
+            }
+        }
+        return best;
     }
     function inside(key, x, y, slop) {
         return x >= key.x - slop && x <= key.x + key.w + slop && y >= key.y - slop && y <= key.y + key.h + slop;
@@ -506,7 +537,7 @@ Item {
     function slide(state, point) {
         const kind = state.key.kind;
         if (!state.slid && !(kind === "char" || kind === "shift" || (kind === "num" && activeLayer !== "emoji"))) return;
-        if (!state.off && inside(state.key, point.x, point.y, leaveSlop)) return;
+        if (!state.off && inside(state.under, point.x, point.y, leaveSlop)) return;
         if (!state.slid && kind === "num") turnLayer(state);
         if (!state.slid && kind === "shift") {
             shiftOffered = false;
@@ -519,6 +550,7 @@ Item {
         state.off = !key || key.kind !== "char";
         if (state.off) return;
         state.key = key;
+        state.under = key;
         state.x0 = point.x;
         state.y0 = point.y;
         state.dx = 0;
@@ -530,8 +562,11 @@ Item {
         const now = watch();
         typeWaiting();
         holdForOthers();
-        const key = keyAt(point.x, point.y);
-        const state = { key: key, x0: point.x, y0: point.y, lx: point.x, ly: point.y, dx: 0, dy: 0,
+        // The key taken may be a neighbour of the one under the finger, which
+        // still says when the finger has left.
+        const under = keyAt(point.x, point.y);
+        const key = nearMiss(under, point.x, point.y);
+        const state = { key: key, under: under, x0: point.x, y0: point.y, lx: point.x, ly: point.y, dx: 0, dy: 0,
                         landed: now, t0: now, cx: 0, cy: 0, nx: 0, ny: 0, flick: 0, caret: false, scrub: false,
                         repeating: false, nextRepeat: 0, repeats: 0, popup: false, done: !key,
                         slid: false, off: false, fromShift: false, holding: "", layerBefore: "" };
@@ -556,6 +591,8 @@ Item {
             slide(state, point);
         } else if ((flickable(state.key) || kind === "shift") && !state.repeating) {
             state.flick = flickable(state.key) ? flickProgress(state) : 0;
+            // A flick is for the character on the key flicked.
+            if (state.flick >= 0.4) state.key = state.under;
             if (state.flick === 0) slide(state, point);
         } else if (kind === "space") {
             if (!state.caret && Math.abs(state.dx) > caretSlide) beginCaret(state);
@@ -590,9 +627,10 @@ Item {
         const key = state.key;
         // A flickable key keeps a lift short of a flick below it, so a thumb
         // rolling down as it lifts types the key rather than nothing.
-        const within = inside(key, point.x, point.y, key.kind === "char" ? leaveSlop : slideSlop)
-                    || (flickable(key) && point.y > key.y && point.y <= key.y + key.h + flickDistance
-                        && inside(key, point.x, key.y, slideSlop));
+        const under = state.under;
+        const within = inside(under, point.x, point.y, key.kind === "char" ? leaveSlop : slideSlop)
+                    || (flickable(key) && point.y > under.y && point.y <= under.y + under.h + flickDistance
+                        && inside(under, point.x, under.y, slideSlop));
 
         if (state.popup) {
             // Lifted on the accents or the key: the accent picked. Lifted

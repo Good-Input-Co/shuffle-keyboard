@@ -41,7 +41,7 @@ drawn at either end as well.
 
 | Input | What happens |
 | --- | --- |
-| Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. |
+| Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. The line rises twice to say so, the first three times the keys come up at most, until you do it. |
 | Drag floating keys by the strip | They go where you take them, as far as the display's edges. |
 | Let floating keys go at the bottom edge | They dock there. While you hold them there, the place they will take is marked. |
 | Drag either corner of floating keys | They grow and shrink; the opposite corner stays. |
@@ -62,6 +62,7 @@ drawn at either end as well.
 | Tap the space bar twice quickly after a word | A full stop and a space, where the application shares its text with the Keyboard; two spaces elsewhere. |
 | Tap the space bar after a symbol, or tap `'` | Types it, and the letters return. Not in a terminal. |
 | Touch the edge of floating keys, beside a key | The nearest key's. |
+| Land between two letters while writing English | The likelier of the two after the letters just typed. The middle of a letter always types that letter. Not in passwords, addresses, terminals or the sign-in screen. |
 | Tap the same key twice quickly | Types it twice. |
 | Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below where floating keys have no room above. Slide to one and lift to type it; lift off them to type nothing. |
 | Hold any other key but Delete or the space bar | Types it once, as your finger lifts. There is no repeat. |

@@ -46,6 +46,7 @@ Item {
             field.prose = false;
             field.shiftOffered = false;
             field.reach = 0;
+            field.catchesMisses = false;
             field.typed = "";
             field.lastSpace = 0;
             field.markCount = 0;
@@ -251,6 +252,55 @@ Item {
             tap(find("char", "a")); tapSpace(); tapSpace();
             compare(typed(), "a  ");
             compare(field.typed, "");
+        }
+        // A tap this far across from a letter's middle, in keys.
+        function tapOff(letter, across) {
+            const at = centre(find("char", letter));
+            const touch = touchEvent(field);
+            const x = at.x + across * field.unitPitch;
+            touch.press(1, field, x, at.y).commit();
+            touch.release(1, field, x, at.y).commit();
+        }
+        function test_a_near_miss_takes_the_likelier_letter_data() {
+            return [
+                { tag: "thats, not thsts", before: "th", under: "s", across: -0.42, want: "a" },
+                { tag: "quit, not qyit", before: "q", under: "y", across: 0.45, want: "u" },
+                { tag: "the middle is sure", before: "th", under: "s", across: -0.28, want: "s" },
+                { tag: "the likelier one stays", before: "th", under: "a", across: 0.45, want: "a" },
+                { tag: "nothing known, nothing moved", before: "", under: "s", across: -0.42, want: "s" },
+            ];
+        }
+        function test_a_near_miss_takes_the_likelier_letter(data) {
+            field.prose = true;
+            field.catchesMisses = true;
+            field.typed = data.before;
+            tapOff(data.under, data.across);
+            compare(typed(), data.want);
+        }
+        function test_near_misses_stay_where_no_sentence_is_written() {
+            field.catchesMisses = true;
+            field.prose = false;
+            tap(find("char", "t")); tap(find("char", "h"));
+            tapOff("s", -0.42);
+            compare(typed(), "ths");
+            field.prose = true;
+            field.catchesMisses = false;
+            field.typed = "th";
+            sent.clear();
+            tapOff("s", -0.42);
+            compare(typed(), "s");
+        }
+        function test_a_flick_is_for_the_key_flicked() {
+            field.prose = true;
+            field.catchesMisses = true;
+            field.typed = "th";
+            const at = centre(find("char", "s"));
+            const x = at.x - 0.42 * field.unitPitch;
+            const touch = touchEvent(field);
+            touch.press(1, field, x, at.y).commit();
+            for (let step = 1; step <= 6; ++step) touch.move(1, field, x, at.y + field.flickDistance * step / 5).commit();
+            touch.release(1, field, x, at.y + field.flickDistance * 1.2).commit();
+            compare(typed(), "@");
         }
         function test_nothing_of_a_password_is_kept() {
             field.prose = true;

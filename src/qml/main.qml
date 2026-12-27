@@ -278,8 +278,39 @@ InputPanelWindow {
         root.floatX = at.x;
         root.floatY = at.y;
     }
+    // Nothing on docked keys says that they lift, so their line does, by
+    // rising toward where a hand would take it.
+    SequentialAnimation {
+        id: liftHint
+        property real stir: 0
+        loops: root.look.hintBeats
+        NumberAnimation { target: liftHint; property: "stir"; to: 1; duration: root.look.hintUp; easing.type: Easing.OutCubic }
+        NumberAnimation { target: liftHint; property: "stir"; to: 0; duration: root.look.hintDown; easing.type: Easing.InOutCubic }
+        onStopped: stir = 0
+    }
+    readonly property bool restingDocked: visible && compositorShown && !floating && !closing && !leaving && !held
+                                          && !precisionActive && carry === 0
+    onRestingDockedChanged: if (!restingDocked) liftHint.stop()
+    Timer {
+        interval: root.look.hintAfter
+        // With Plasma's animations off nothing stirs.
+        running: root.restingDocked && root.motionScale > 0 && PlasmaKeyboardSettings.liftHintsShown < root.look.liftHints
+                 && !root.hintedThisTime
+        onTriggered: {
+            root.hintedThisTime = true;
+            root.rememberHints(PlasmaKeyboardSettings.liftHintsShown + 1);
+            liftHint.start();
+        }
+    }
+    property bool hintedThisTime: false
+    function rememberHints(shown) {
+        PlasmaKeyboardSettings.liftHintsShown = shown;
+        PlasmaKeyboardSettings.save();
+    }
+
     // Docked keys come up into the hand at their own floating size.
     function liftOff(hold, dx, dy) {
+        if (PlasmaKeyboardSettings.liftHintsShown < look.liftHints) root.rememberHints(look.liftHints);
         const left = place.fromKept(root.readPlaces()[seat.output]);
         root.floatKey = left ? left.key : place.keyForMm(look.fullKeyMm);
         hold.docked = false;
@@ -732,6 +763,7 @@ InputPanelWindow {
                     + ", hidden on screen " + (root.hiddenOnScreenAt > 0 ? (Date.now() - root.hiddenOnScreenAt) + " ms ago" : "no"));
         root.compositorShown = false;
         if (!visible) {
+            root.hintedThisTime = false;
             floater.endCarry();
             root.typingLine = null;
             root.scrolling = false;
@@ -959,13 +991,16 @@ InputPanelWindow {
         Rectangle {
             visible: !root.scrolling
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round((root.topStrip - height) / 2)
-            width: root.held && root.held.where === "strip" ? 64 : 44
+            y: Math.round((root.topStrip - height) / 2) - root.look.hintRise * liftHint.stir
+            width: (root.held && root.held.where === "strip" ? 64 : 44) + (root.look.hintWidth - 44) * liftHint.stir
             height: 3
             radius: 1.5
             color: root.colours.ink
-            opacity: root.held && root.held.where === "strip" ? 1 : 0.5
-            Behavior on width { NumberAnimation { duration: root.timed(160) } }
+            opacity: root.held && root.held.where === "strip" ? 1 : 0.5 + 0.5 * liftHint.stir
+            Behavior on width {
+                enabled: !liftHint.running
+                NumberAnimation { duration: root.timed(160) }
+            }
         }
         Repeater {
             model: root.floating ? ["left", "right"] : []
@@ -1026,6 +1061,7 @@ InputPanelWindow {
                 keyGap: root.keyGap
                 terminal: thing.contentPurpose === 12
                 prose: thing.prose
+                catchesMisses: VirtualKeyboardSettings.locale.startsWith("en")
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;
                     inputEngine.InputContext.commit(". ", -1, 1);

@@ -25,6 +25,9 @@ Item {
     // a terminal that doesn't name itself. Selecting there could type control
     // codes, so Delete sends Backspaces alone.
     property bool silent: false
+    // It has shared text in this field, so none before the cursor is the start
+    // of a line.
+    property bool shares: false
     // It also asks for no capitals, so it may be at a hidden password.
     property bool unsure: false
     // Words are being written, not a password, an address or a command: two
@@ -845,7 +848,7 @@ Item {
 
     // What a slide on Delete marks.
     readonly property DeleteMarks marks: DeleteMarks {
-        plain: field.terminal || field.silent
+        plain: field.terminal || (field.silent && !field.shares)
         onStep: (key, modifiers) => field.sendStep(key, modifiers)
     }
 

@@ -184,6 +184,7 @@ Item {
             marks.begin(Date.now());
             marks.to(3);
             compare(app.keys, 0);
+            verify(!marks.counting);
             marks.drop();
             compare(app.keys, 0);
         }
@@ -207,21 +208,28 @@ Item {
             // From an empty line, with others above, below and neither.
             for (const from of [0, 1, 2]) {
                 text(["", "", "", "b"], from, 0);
-                slide(6);
-                compare(marks.count, marks.echoes ? from : 0);
+                marks.begin(Date.now() - 300);
+                marks.to(6);
+                wait(400);
+                // Said again, the start is known; otherwise it is counted.
+                compare(marks.count, row.echoes ? from : 6);
                 marks.lift();
                 wait(60);
                 compare(app.anchor, null);
-                compare(app.lines.length, 4 - (took.count > 0 ? took.signalArguments[0][0] : 0));
+                compare(app.lines.length, 4 - from);
                 took.clear();
             }
         }
         function test_asks_only_where_a_key_was_answered() {
             marks.newField();
             text(["one", "two"], 1, 0);
-            slide(4);
+            marks.begin(Date.now() - 300);
+            marks.to(3);
+            wait(200);
             compare(app.keys, 0);
+            compare(marks.count, 3);
             marks.lift();
+            compare(app.lines, ["otwo"]);
             text(["one", "two"]);
             slide(2);
             verify(marks.answers);
@@ -275,9 +283,11 @@ Item {
             compare(app.lines, ["one", "t"]);
             // At a line's start it can't be told what is above.
             text(["one", "two"], 1, 0);
-            slide(4);
-            marks.lift();
+            marks.begin(Date.now() - 300);
+            marks.to(2);
             compare(app.keys, 0);
+            marks.lift();
+            compare(app.lines, ["ontwo"]);
         }
         function test_right_to_left_is_counted_to_its_start() {
             app.rtl = true;

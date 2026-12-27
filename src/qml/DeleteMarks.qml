@@ -12,10 +12,12 @@ import QtQuick
 // never passes that. Most applications share one line or paragraph only, so at
 // its start one more mark is tried: an application that answers had a line
 // above, and one that does not is at the start of everything. It is tried only
-// where the application has answered such a key in this field before.
+// where the application has answered such a key in this field before; a slide
+// that begins at a line's start before that is counted, not marked.
 //
 // A terminal, or an application that shares no text, is sent plain Backspaces
-// when the finger lifts, and nothing says where its text starts. Right-to-left
+// when the finger lifts, and nothing says where its text starts. So is a slide
+// counted from a line's start. Right-to-left
 // text is counted the same way, as Shift+Left goes forward in it, but its start
 // is known.
 QtObject {
@@ -106,8 +108,10 @@ QtObject {
         }
     }
     function base(known) {
-        counting = plain || (known !== null && known.rtl);
-        most = known ? known.steps : Infinity;
+        // At a line's start, where a mark tried couldn't be told from none.
+        const blind = known !== null && known.steps === 0 && (!answers || (known.whole === "" && !echoes));
+        counting = plain || blind || (known !== null && known.rtl);
+        most = known && !blind ? known.steps : Infinity;
         whole = known ? known.whole : "";
         said = most === 0 ? 0 : -1;
         ended = counting;
@@ -140,8 +144,7 @@ QtObject {
         } else if (ended) {
             // Sliding back counts down from here at once.
             over = raw - most;
-        } else if (said === 0 && (!answers || (count === 0 && whole === "" && !echoes))) {
-            // It couldn't be told what was marked, so nothing is tried.
+        } else if (said === 0 && !answers) {
             ended = true;
             over = raw - most;
         } else if (said === 0 && Date.now() - landed >= flick && (whole !== "" || Date.now() - toldAt >= quiet)) {

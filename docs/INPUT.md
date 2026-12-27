@@ -135,8 +135,8 @@ terminals included. A computer without a touchscreen has no trackpad mark.
 | Lift after a drag | The marked characters are deleted. |
 | Hold Delete, then drag left | The repeat stops and the count begins. |
 | Flick left from Delete | Deletes the word before the cursor, as Ctrl, Backspace does in that application, or Ctrl, W in a terminal. One character where the application shares no text, as Konsole does not. |
-| Drag in an application that does not share its text, such as a terminal | Nothing is marked: the count on the key says how many, and lifting sends that many Backspaces. Where its text starts isn't known, so the number goes on past it. |
-| Drag in an application that doesn't say where its cursor went, such as Firefox | The number stops at the start of the line. Delete then joins it to the line above, and the next drag goes on. A drag begun at a line's start stops there in any application until one drag in that field has marked something. |
+| Drag in an application that does not share its text, such as a terminal | Nothing is marked: the count on the key says how many, and lifting sends that many Backspaces. Where its text starts isn't known, so the number goes on past it. Until a drag has marked something in a field, one begun at a line's start works the same way. |
+| Drag in an application that doesn't say where its cursor went, such as Firefox | The number stops at the start of the line. Delete then joins it to the line above, and the next drag goes on. |
 | Drag with no text field in use | Sends the same keys as marking and one Delete. An X11 application deletes what is marked. Shuffle's Files selects a file and stays in its folder; Dolphin selects one and goes back one folder. |
 
 ### A physical keyboard

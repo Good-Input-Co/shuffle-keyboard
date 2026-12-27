@@ -768,6 +768,7 @@ InputPanelWindow {
         onKeptChanged: if (kept) heard(thing.textBefore())
     }
     property bool secret: false
+    property bool sharesText: false
     // A key was sent since the application last said anything, so what it said
     // of a selection may be past.
     property bool keySince: false
@@ -784,6 +785,7 @@ InputPanelWindow {
     function hearText() {
         root.sharedText = thing.textBefore();
         root.secret = thing.secret();
+        if (thing.wholeText() !== "") root.sharesText = true;
         root.keySince = false;
         if (keyField.marks.running) keyField.marks.heard(root.told(root.sharedText, thing.selects()));
         else written.heard(root.sharedText);
@@ -830,6 +832,7 @@ InputPanelWindow {
         }
         function onFieldChanged() {
             written.reset();
+            root.sharesText = false;
             keyField.marks.newField();
         }
         function onContentPurposeChanged() {
@@ -1202,6 +1205,7 @@ InputPanelWindow {
                 // With no text field a slide marks, for an X11 application's
                 // sake: Files then goes back one folder, not one for each.
                 silent: root.sharedText === "" && !thing.fieldless
+                shares: root.sharesText
                 unsure: root.sharedText === "" && !thing.sentences
                 catchesMisses: thing.sentences && PlasmaKeyboardSettings.nearMissesCaught && root.writes("en")
                 endSentence: () => {

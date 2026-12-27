@@ -265,7 +265,7 @@ Item {
             return [
                 { tag: "thats, not thsts", before: "th", under: "s", across: -0.42, want: "a" },
                 { tag: "quit, not qyit", before: "q", under: "y", across: 0.45, want: "u" },
-                { tag: "the middle is sure", before: "th", under: "s", across: -0.28, want: "s" },
+                { tag: "the middle is sure", before: "th", under: "s", across: -0.35, want: "s" },
                 { tag: "the likelier one stays", before: "th", under: "a", across: 0.45, want: "a" },
                 { tag: "nothing known, nothing moved", before: "", under: "s", across: -0.42, want: "s" },
             ];

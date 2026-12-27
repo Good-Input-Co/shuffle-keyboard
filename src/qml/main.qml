@@ -1061,7 +1061,7 @@ InputPanelWindow {
                 keyGap: root.keyGap
                 terminal: thing.contentPurpose === 12
                 prose: thing.prose
-                catchesMisses: VirtualKeyboardSettings.locale.startsWith("en")
+                catchesMisses: PlasmaKeyboardSettings.nearMissesCaught && VirtualKeyboardSettings.locale.startsWith("en")
                 endSentence: () => {
                     if (!/\S $/.test(thing.textBefore())) return false;
                     inputEngine.InputContext.commit(". ", -1, 1);

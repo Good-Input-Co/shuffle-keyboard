@@ -62,7 +62,7 @@ drawn at either end as well.
 | Tap the space bar twice quickly after a word | A full stop and a space, where the application shares its text with the Keyboard; two spaces elsewhere. |
 | Tap the space bar after a symbol, or tap `'` | Types it, and the letters return. Not in a terminal. |
 | Touch the edge of floating keys, beside a key | The nearest key's. |
-| Land between two letters while writing English | The likelier of the two after the letters just typed. The middle of a letter always types that letter. Not in passwords, addresses, terminals or the sign-in screen. |
+| Land between two letters while writing English | The likelier of the two after the letters just typed. The middle of a letter always types that letter. Not in passwords, addresses, terminals or the sign-in screen, and it can be turned off with `nearMissesCaught`. |
 | Tap the same key twice quickly | Types it twice. |
 | Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below where floating keys have no room above. Slide to one and lift to type it; lift off them to type nothing. |
 | Hold any other key but Delete or the space bar | Types it once, as your finger lifts. There is no repeat. |

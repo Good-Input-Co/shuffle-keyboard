@@ -209,9 +209,9 @@ Item {
     // Off a letter's middle, its border with each neighbour moves toward the
     // less likely of the two after the letters just typed. A finger that lands
     // in the middle, sureHalf keys from it at most, always takes that letter.
-    readonly property real sureHalf: 0.3
+    readonly property real sureHalf: 0.37
     readonly property real borderStep: 0.05
-    readonly property real borderMost: 0.2
+    readonly property real borderMost: 0.13
     function nearMiss(under, x, y) {
         const letter = /^[a-z]$/;
         if (!catchesMisses || !prose || activeLayer !== "letters" || !under || under.kind !== "char" || !letter.test(under.ch)

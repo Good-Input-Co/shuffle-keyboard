@@ -36,6 +36,8 @@ Rectangle {
     // the glass is light.
     property var capLook: null
     property bool onLight: false
+    // Black glass, or "clear" or "solid" (keycaps in the settings file).
+    property string capStyle: ""
     // Only the outlines, while the work beneath is being scrolled.
     property bool resting: false
     // The character shown again above the key, clear of the finger on it.
@@ -51,7 +53,8 @@ Rectangle {
     onDownChanged: console.debug(feedbackLog, "key", label, "down", down)
     onFlickChanged: if (flick > 0) console.debug(feedbackLog, "key", label, "flick", flick.toFixed(2))
 
-    readonly property color paper: colours.ink
+    // Clear caps have no ground of their own, so their ink goes with the glass.
+    readonly property color paper: clear && onLight ? "#141414" : colours.ink
     readonly property color outline: pane > 0 ? colours.wash(paneLine) : colours.outline
     // A tone over the key's own ground.
     function face(tone: color): color {
@@ -62,10 +65,14 @@ Rectangle {
     // Go and for a key locked on.
     readonly property bool cap: capLook !== null
     readonly property bool white: locked || emphasised
-    readonly property real solid: cap ? (onLight ? capLook.capOnLight : capLook.capOnDark) : 0
-    readonly property color capTop: white ? (down ? "#D4D4DC" : "#F8F8FF")
-                                  : down || active ? Qt.rgba(0.36, 0.36, 0.385, 0.95) : Qt.rgba(0.118, 0.118, 0.118, solid)
-    readonly property color capFoot: white || down || active ? capTop : Qt.rgba(0.07, 0.07, 0.07, solid)
+    readonly property bool clear: cap && capStyle === "clear"
+    readonly property real solid: !cap ? 0 : capStyle === "solid" ? 1 : onLight ? capLook.capOnLight : capLook.capOnDark
+    readonly property color capTop: white ? (clear && onLight ? (down ? "#3A3A3C" : "#1A1A1A") : down ? "#D4D4DC" : "#F8F8FF")
+                                  : down || active ? (clear && onLight ? Qt.alpha(paper, 0.3) : Qt.rgba(0.36, 0.36, 0.385, 0.95))
+                                  : clear ? Qt.alpha(paper, 0.05) : Qt.rgba(0.118, 0.118, 0.118, solid)
+    readonly property color capFoot: white || down || active || clear ? capTop : Qt.rgba(0.07, 0.07, 0.07, solid)
+    readonly property color capLine: white ? (clear && onLight ? "#6A6A6E" : "#B9B9C0")
+                                   : clear ? Qt.alpha(paper, 0.34) : capStyle === "solid" ? "#6A6A6E" : Qt.rgba(0.745, 0.745, 0.776, 0.42)
 
     // Keys are paper: round keys would read as dots.
     radius: cap ? height * capLook.capRadius : pane > 0 ? Math.max(6, Math.min(height * 0.14, 10)) : 10
@@ -79,7 +86,7 @@ Rectangle {
     border.color: resting ? Qt.alpha(colours.ground, 0.28) : emphasised ? colours.wash(0xB3 / 255) : (active ? colours.wash(0x80 / 255) : outline)
     opacity: quiet ? 0.12 : 1
 
-    readonly property color ink: white ? colours.ground : paper
+    readonly property color ink: !white ? paper : clear && onLight ? colours.ink : colours.ground
     readonly property bool hasSecondary: secondaryLabel.length > 0
 
     // Lit at once, and gone softly.
@@ -134,7 +141,7 @@ Rectangle {
                 radius: root.radius - parent.inset
                 color: "transparent"
                 border.width: Math.max(1, root.height * root.capLook.capHairline)
-                border.color: root.white ? "#B9B9C0" : Qt.rgba(0.745, 0.745, 0.776, 0.42)
+                border.color: root.capLine
             }
         }
     }

@@ -51,6 +51,10 @@
             <label>Where floating keys were left on each display, and how big, as JSON.</label>
             <default></default>
         </entry>
+        <entry key="keycaps" type="String">
+            <label>How floating keys on glass are drawn: black (glass), clear or solid</label>
+            <default>black</default>
+        </entry>
         <entry key="nearMissesCaught" type="bool">
             <label>Whether a tap between two letters takes the likelier one.</label>
             <default>true</default>

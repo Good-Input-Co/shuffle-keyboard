@@ -28,10 +28,15 @@ Item {
 
         // The brightest each glass gets, over a white page.
         function test_labelsReadOnEitherGlass_data() {
-            return [{ tag: "dark", onLight: false, glass: "#4D4D4D" }, { tag: "light", onLight: true, glass: "#F0F0F0" }];
+            const rows = [];
+            for (const style of ["black", "clear", "solid"])
+                rows.push({ tag: style + " on dark", style: style, onLight: false, glass: "#4D4D4D" },
+                          { tag: style + " on light", style: style, onLight: true, glass: "#F0F0F0" });
+            return rows;
         }
         function test_labelsReadOnEitherGlass(data) {
             cap.onLight = data.onLight;
+            cap.capStyle = data.style;
             for (const state of ["rest", "active", "locked", "emphasised"]) {
                 cap.active = state === "active";
                 cap.locked = state === "locked";

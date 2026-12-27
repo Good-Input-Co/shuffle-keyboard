@@ -41,6 +41,7 @@ Item {
     property real paneLine: 0.19
     property var capLook: null
     property bool onLight: false
+    property string capStyle: ""
     property real labelStrength: 0.86
     property real secondStrength: 0.45
     property bool resting: false
@@ -893,6 +894,7 @@ Item {
             paneLine: field.paneLine
             capLook: field.capLook
             onLight: field.onLight
+            capStyle: field.capStyle
             labelStrength: field.labelStrength
             secondStrength: field.secondStrength
             resting: field.resting
@@ -941,7 +943,7 @@ Item {
                 radius: 3
                 color: "transparent"
                 border.width: 1.5
-                border.color: field.colours.ink
+                border.color: cap.paper
                 opacity: 0.55
             }
         }

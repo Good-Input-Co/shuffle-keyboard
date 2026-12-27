@@ -72,7 +72,8 @@ next. The layout, the gestures and every key's meaning are the same.
   glass is dark over dark work and light over light work. Each key on it is a
   black keycap, cut in the proportions of the one in inputOS's mark, with Ghost
   White labels whichever way the glass has turned and whatever the Plasma style.
-  Go, and a key locked on, is the same cap in white.
+  Go, and a key locked on, is the same cap in white. `keycaps` in the settings
+  file also takes `clear` and `solid`.
 - Without that glass each key is a pane of the card's surface that the work
   beneath shows through a little, with the card fainter between them.
 - While that work is scrolled, only the keys' outlines show.

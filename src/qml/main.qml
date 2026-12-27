@@ -1129,6 +1129,7 @@ InputPanelWindow {
                 paneLine: root.look.keyLine
                 capLook: root.onGlass ? root.look : null
                 onLight: glass.light
+                capStyle: PlasmaKeyboardSettings.keycaps
                 labelStrength: root.floating ? root.look.labelStrength : 0.86
                 secondStrength: root.floating ? root.look.secondStrength : 0.45
                 resting: root.scrolling

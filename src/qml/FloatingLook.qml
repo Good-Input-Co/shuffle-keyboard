@@ -118,15 +118,4 @@ QtObject {
     readonly property int capShown: 70
     // The keys of a layout just changed to come up over this.
     readonly property int phoneChange: 160
-
-    // ---- The hint that docked keys lift ----
-    // The strip's line brightens, widens and rises this far, so many times,
-    // the first few times the keys are up and until they are lifted once.
-    readonly property int liftHints: 3
-    readonly property int hintAfter: 600
-    readonly property int hintBeats: 2
-    readonly property int hintUp: 260
-    readonly property int hintDown: 460
-    readonly property real hintRise: 7
-    readonly property real hintWidth: 76
 }

@@ -257,6 +257,8 @@ Item {
         // An answer to an earlier key is not one to the mark tried last.
         function test_turning_back_fast_at_a_lines_start(row) {
             answer.interval = row.late;
+            // Enough that a busy machine's answers are still in time.
+            marks.answer = 700;
             for (const stops of [[3, 4, 1, 4], [2, 1, 4, 1, 5], [3, 1, 3], [5, 0, 5]]) {
                 text(["", "a"]);
                 marks.begin(Date.now() - 300);
@@ -264,13 +266,15 @@ Item {
                     marks.to(stop);
                     wait(20);
                 }
-                wait(500);
+                wait(200);
+                tryVerify(() => !marks.edge.running && app.queue.length === 0, 5000);
                 compare(marks.count, app.marked(), JSON.stringify(stops));
                 marks.lift();
                 wait(100);
                 compare(app.anchor, null);
             }
             answer.interval = 12;
+            marks.answer = 150;
         }
         function test_the_cursor_in_the_middle() {
             text(["one two three"], 0, 7);

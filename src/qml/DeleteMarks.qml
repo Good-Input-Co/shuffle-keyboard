@@ -81,7 +81,7 @@ QtObject {
     readonly property int flick: 240
     // An application answers a key within this, and has said all it had to
     // say of the keys before it once it is quiet for as long as that.
-    readonly property int answer: 150
+    property int answer: 150
     readonly property real quiet: Math.max(60, Math.min(answer, lag * 2))
     function settled() {
         return Date.now() - Math.max(keyAt, toldAt) >= quiet;

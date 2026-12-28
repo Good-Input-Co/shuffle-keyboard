@@ -105,6 +105,9 @@ device.
 - **Top strip:** A short line is all that is drawn above docked keys. Dragged up
   by it, they come off the edge under the finger, and the window behind returns
   to its full size once, without a second step.
+- **One look:** Docked and lifted, the keys have the same caps, glass, lettering
+  and press. Going up and down, glass and keys move as one, with no strip of
+  either ahead of the other.
 - **Floating keys:** Carried fast, slowly and in circles, they stay under the
   finger. Both thumbs type at full and at small size without missed or wrong
   keys, and labels read over a light page, a dark one and a photo. A touch

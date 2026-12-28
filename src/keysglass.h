@@ -17,18 +17,20 @@
 #include <qqmlintegration.h>
 
 /**
- * The pane of glass floating keys lie on.
+ * The pane of glass the keys lie on.
  *
  * What is behind a window is the compositor's to draw, so Kadunce lays the
  * glass and this object only says what shape it has: the card's place on the
- * surface the keys are drawn on. That surface is followed by Kadunce itself,
- * so a carry says nothing here. While a corner is pulled the shape changes with
- * every frame the keys draw, and is said as that frame is begun: Kadunce holds
- * it until the frame is there, so the glass and the keys change together.
+ * surface the keys are drawn on. That surface is followed by Kadunce itself, so
+ * a carry says nothing here, nor do docked keys coming up. While a corner is
+ * pulled the shape changes with every frame the keys draw, and is said as that
+ * frame is begun: Kadunce holds it until the frame is there, so the glass and
+ * the keys change together.
  *
  * Kadunce answers whether it draws the glass and says when the work beneath
- * turns it light or dark. Without Kadunce, or with one that knows no glass,
- * `drawn` stays false and the keys keep a card of their own.
+ * turns it light or dark, and when it comes or goes itself. Without Kadunce, or
+ * with one that knows no glass, `drawn` stays false and the keys keep a card of
+ * their own.
  */
 class KeysGlass : public QObject
 {
@@ -68,6 +70,7 @@ Q_SIGNALS:
 
 private Q_SLOTS:
     void onTone(bool light);
+    void onHere(bool here);
 
 private:
     struct Shape {
@@ -82,6 +85,7 @@ private:
     void tellSoon();
     void tell();
     void hear(const QDBusPendingCall &call);
+    void setDrawn(bool drawn);
 
     QPointer<QQuickWindow> m_window;
     QSizeF m_surface;

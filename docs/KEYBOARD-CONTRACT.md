@@ -31,27 +31,40 @@ Itasca, whose one core sheet is Kadunce's `docs/ITASCA-VISUAL-LANGUAGE.md`:
 colour, type, space, shape, depth and motion come from there, and the card
 and its keys are picks from those layers.
 
-The keyboard is a card: a `#141414` surface with a hairline border and 10 px
-rounded top corners, which its keys and the precision surface share. It keeps
-a 10 px gutter, the same as Kadunce's cards, at the left and right only. It
-sits flush with the screen's bottom edge and lies over the window above, since
-a gutter there would only cost rows.
+The keyboard is a card with rounded top corners and a hairline border, which its
+keys and the precision surface share. Docked and floating it has one look, and
+only size and place set the two apart. Docked, it keeps a 10 px gutter, the
+same as Kadunce's cards, at the left and right only. It sits flush with the
+screen's bottom edge and lies over the window above, since a gutter there would
+only cost rows.
 
-The card is monochrome: that dark surface, Ghost White `#F8F8FF` and grey
-hairlines, with no accent colour. Keys have hairline outlines, open spacing
-and floating Ghost White labels; only floating keys on glass are keycaps
-(§ Floating keys). A key that is on (Shift, Caps, Ctrl, Alt) fills. There are
-no dense outlines or permanent toolbars.
+- Where Kadunce runs the card is a pane of glass: the work beneath, softened, its
+  colours kept and its brightness held to a range the labels read over. The
+  glass is dark over dark work and light over light work. On their way up or
+  down docked keys keep the tone they had, since the edge they rise from says
+  nothing of the work they will lie over.
+- Where it does not run, and at the sign-in screen, a docked card is plain:
+  `#141414`, or the style's own light surface (below).
+- Each key is a black keycap, cut in the proportions of the one in inputOS's
+  mark, with Ghost White `#F8F8FF` labels whichever way the glass has turned and
+  whatever the Plasma style. Go is the same cap in white. `keycaps` in the
+  settings file also takes `clear` and `solid`; without glass docked keys are
+  solid but for `clear`.
+- A keycap moves as a real one does: it sinks into its well at the touch and
+  springs back when let go, and the quickest tap still shows. One in force for
+  the next key (Shift, Ctrl, Alt) stays down with its line lit; one locked on
+  has a light as well.
+- There is no accent colour, and there are no permanent toolbars.
 
-The card follows the Plasma style, as the desktop's panels do, not the colours
-programs use. It uses the dark colours above unless the style is light and
-its text reads on it (WCAG AA, 4.5:1). Then the surface is the style's
-window colour, the labels its text colour, and every hairline, fill and the
-trackpad are mixed from those two, so a label and what it sits on always come
-from the same style. The accents' pop-up stands on the style's view colour where
-the labels read on it, and on the card's own colour where they do not. A style
-that keeps its panels dark under light programs keeps the keys dark. At the
-sign-in screen the keys are always dark.
+A card without glass follows the Plasma style, as the desktop's panels do, not
+the colours programs use. It uses the dark colours above unless the style is
+light and its text reads on it (WCAG AA, 4.5:1). Then the surface is the
+style's window colour, the labels its text colour, and every hairline, fill and
+the trackpad are mixed from those two, so a label and what it sits on always
+come from the same style. The accents' pop-up stands on the style's view colour
+where the labels read on it, and on the card's own colour where they do not. A
+style that keeps its panels dark under light programs keeps the keys dark. At
+the sign-in screen the keys are always dark.
 
 Its top strip, 10 px above a 6 px band and 10 px below it, is kept clear for
 word predictions, which the Keyboard does not offer yet (§ Not yet included).
@@ -76,17 +89,7 @@ every program would be told of a touchscreen. The sign-in screen keeps them
 docked.
 
 - They take no room. No window resizes, and the dock and every panel stay.
-- Where Kadunce runs they lie on a pane of glass: the work beneath, softened,
-  its colours kept and its brightness held to a range the labels read over. The
-  glass is dark over dark work and light over light work. Each key on it is a
-  black keycap, cut in the proportions of the one in inputOS's mark, with Ghost
-  White labels whichever way the glass has turned and whatever the Plasma style.
-  Go is the same cap in white. `keycaps` in the settings file also takes
-  `clear` and `solid`.
-- A keycap moves as a real one does: it sinks into its well at the touch and
-  springs back when let go, and the quickest tap still shows. One in force for
-  the next key stays down with its line lit; one locked on has a light as well.
-- Without that glass each key is a pane of the card's surface that the work
+- Without glass (§ The card) each floating key is a pane of the card's surface that the work
   beneath shows through a little, with the card fainter between them.
 - While that work is scrolled, only the keys' outlines show.
 - Their size is the person's, from keys of 11 mm to ones that fill the
@@ -308,11 +311,14 @@ into was put away or closed and the next one's field did not ask for them, they
 go as the Hide key sends them and the compositor hides them once they are out,
 so the dock returns after them. For floating keys Kadunce also says where the
 line being typed on is (`typingLineMoved`) and that the work under them is being
-scrolled (`workScrolled`), and draws the glass under them: the compositor alone
-can see what is behind them. The Keyboard tells it the card's shape on the
+scrolled (`workScrolled`). Kadunce draws the glass under the keys: the compositor
+alone can see what is behind them. The Keyboard tells it the card's shape on the
 surface the keys are drawn on (`keysGlass`, sent only when that shape changes;
 `KeysGlass`), is answered whether the glass is drawn, and hears when it turns
-light or dark (`keysGlassTone`). A request for the keys
+light or dark (`keysGlassTone`) and when Kadunce comes or goes
+(`keysGlassHere`). Docked keys on their way up or down say nothing more: the
+glass goes by the top of their input region, which is sent with the frame it
+belongs to. A request for the keys
 made on the person's behalf, from the tray entry or the precision surface, goes
 through Kadunce when it is running, so Kadunce knows it was asked; otherwise it
 goes to the compositor directly.

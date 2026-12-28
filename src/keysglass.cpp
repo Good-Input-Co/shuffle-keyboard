@@ -23,6 +23,7 @@ KeysGlass::KeysGlass(QObject *parent)
     : QObject(parent)
 {
     QDBusConnection::sessionBus().connect(kadunceService(), kPath, kInterface, QStringLiteral("keysGlassTone"), this, SLOT(onTone(bool)));
+    QDBusConnection::sessionBus().connect(kadunceService(), kPath, kInterface, QStringLiteral("keysGlassHere"), this, SLOT(onHere(bool)));
     m_late.setSingleShot(true);
     m_late.setInterval(400);
     connect(&m_late, &QTimer::timeout, this, &KeysGlass::tell);
@@ -122,6 +123,25 @@ void KeysGlass::onTone(bool light)
     }
 }
 
+void KeysGlass::onHere(bool here)
+{
+    if (here) {
+        tellSoon();
+        return;
+    }
+    // An answer still on its way is from the Kadunce that has gone.
+    ++m_asked;
+    setDrawn(false);
+}
+
+void KeysGlass::setDrawn(bool drawn)
+{
+    if (m_drawn != drawn) {
+        m_drawn = drawn;
+        Q_EMIT drawnChanged();
+    }
+}
+
 void KeysGlass::reshaped()
 {
     if (!m_window || !m_window->isExposed() || !m_shown) {
@@ -168,10 +188,8 @@ void KeysGlass::hear(const QDBusPendingCall &call)
     connect(answer, &QDBusPendingCallWatcher::finished, this, [this, asked](QDBusPendingCallWatcher *done) {
         done->deleteLater();
         const QDBusPendingReply<bool> reply = *done;
-        const bool drawn = !reply.isError() && reply.value();
-        if (asked == m_asked && drawn != m_drawn) {
-            m_drawn = drawn;
-            Q_EMIT drawnChanged();
+        if (asked == m_asked) {
+            setDrawn(!reply.isError() && reply.value());
         }
     });
 }

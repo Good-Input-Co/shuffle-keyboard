@@ -32,18 +32,31 @@ InputPanelWindow {
     // its text reads on it, and always dark at the sign-in screen.
     readonly property KeysPalette colours: KeysPalette {
         // Keycaps are black whatever the style.
-        light: KeysTheme.light && !root.onGlass
+        light: KeysTheme.light && !root.capped
         themeGround: KeysTheme.ground
         themeInk: KeysTheme.ink
         themeRaised: KeysTheme.raised
     }
+    // The card's own colours, and what is drawn straight on it: the style's, or
+    // on glass whichever way the glass has turned.
+    readonly property KeysPalette below: KeysPalette {
+        light: root.onGlass ? glass.light : KeysTheme.light
+        themeGround: root.onGlass ? "#EEEEF4" : KeysTheme.ground
+        themeInk: root.onGlass ? "#141414" : KeysTheme.ink
+        themeRaised: KeysTheme.raised
+    }
+    // Docked keys are keycaps with or without glass; floating ones without it
+    // are panes the work beneath shows through.
+    readonly property bool capped: onGlass || !floating
+    // On a plain card there is nothing to see through black glass.
+    readonly property string capStyle: onGlass || PlasmaKeyboardSettings.keycaps === "clear" ? PlasmaKeyboardSettings.keycaps : "solid"
     // The keyboard is a card: Kadunce's gutter at either side and nowhere
     // else, rounded as a card is where it stands free, flush with the screen's
     // bottom edge and lying over the window above it. Its top strip is kept
     // clear for predictions, which come after 1.0; the Hide key, not a
     // handle, puts the keys away.
     readonly property real sideGutter: sizing.sideGutter
-    readonly property real cardRadius: onGlass ? floatCard.key * look.capRadius + floatCard.gap * 0.9 : floating ? look.cardRadius : 10
+    readonly property real cardRadius: capped ? rowHeight * look.capRadius + keyGap * 0.9 : look.cardRadius
     readonly property real topStrip: floating ? floatCard.strip : sizing.topStrip
 
     // The card's height and its keys' size: 44% of the screen, or more where
@@ -114,16 +127,19 @@ InputPanelWindow {
     // The line being typed on, once Kadunce has said, on the keys' display.
     property var typingLine: null
     property bool scrolling: false
-    // The glass under floating keys, and what lies straight on it.
-    readonly property bool onGlass: floating && glass.drawn
-    readonly property color glassInk: glass.light ? "#141414" : "#F8F8FF"
+    // The glass under the keys.
+    readonly property bool onGlass: glass.drawn
     KeysGlass {
         id: glass
-        window: floater
-        surface: Qt.size(floater.stands.width, floater.stands.height)
-        card: Qt.rect(floater.cardX, floater.cardY, root.floatCard.width, root.floatCard.height)
+        window: root.floating ? floater : root
+        surface: root.floating ? Qt.size(floater.stands.width, floater.stands.height) : Qt.size(root.width, root.height)
+        // Docked, its lower corners lie past the screen's edge, and it is told
+        // at rest: on its way it goes by the panel's own top.
+        card: root.floating ? Qt.rect(floater.cardX, floater.cardY, root.floatCard.width, root.floatCard.height)
+                            : Qt.rect(root.sideGutter, root.height - root.panelHeight,
+                                      root.width - root.sideGutter * 2, root.panelHeight + root.cardRadius)
         radius: root.cardRadius
-        shown: root.visible && root.floating && !root.scrolling && root.presence > 0.35
+        shown: root.visible && !root.scrolling && root.presence > (root.floating ? 0.35 : 0)
     }
     readonly property bool handsOnKeys: keyField.activeCount > 0 || floater.carrying
 
@@ -1136,9 +1152,9 @@ InputPanelWindow {
             height: parent.height + (root.floating ? 0 : root.cardRadius)
             radius: root.cardRadius
             visible: !root.scrolling
-            color: root.onGlass ? "transparent" : root.floating ? Qt.alpha(root.colours.ground, root.look.cardStrength) : root.colours.ground
+            color: root.onGlass ? "transparent" : root.floating ? Qt.alpha(root.colours.ground, root.look.cardStrength) : root.below.ground
             border.width: 1
-            border.color: root.onGlass ? Qt.alpha(root.glassInk, glass.light ? 0.12 : 0.16) : root.floating ? root.colours.wash(root.look.cardLine) : root.colours.edge
+            border.color: root.onGlass ? root.below.wash(glass.light ? 0.12 : 0.16) : root.floating ? root.colours.wash(root.look.cardLine) : root.below.edge
         }
 
         // The strip: a line to carry the keys by, and floating, a corner at
@@ -1151,7 +1167,7 @@ InputPanelWindow {
             width: (root.held && root.held.where === "strip" ? 64 : 44) + (root.look.hintWidth - 44) * liftHint.stir
             height: 3
             radius: 1.5
-            color: root.onGlass ? root.glassInk : root.colours.ink
+            color: root.below.ink
             opacity: root.held && root.held.where === "strip" ? 1 : 0.5 + 0.5 * liftHint.stir
             Behavior on width {
                 enabled: !liftHint.running
@@ -1179,7 +1195,7 @@ InputPanelWindow {
                     radius: root.onGlass ? corner.width : 6
                     color: "transparent"
                     border.width: 2
-                    border.color: root.onGlass ? root.glassInk : root.colours.ink
+                    border.color: root.below.ink
                 }
             }
         }
@@ -1244,13 +1260,13 @@ InputPanelWindow {
                 previews: root.floating && (root.floatPhone || root.floatKey < place.keyForMm(root.look.previewUnderMm))
                 reach: root.floating ? root.outerGap : 0
                 colours: root.colours
-                pane: root.floating ? root.look.keyStrength : 0
+                pane: root.look.keyStrength
                 paneLine: root.look.keyLine
-                capLook: root.onGlass ? root.look : null
-                onLight: glass.light
-                capStyle: PlasmaKeyboardSettings.keycaps
-                labelStrength: root.floating ? root.look.labelStrength : 0.86
-                secondStrength: root.floating ? root.look.secondStrength : 0.45
+                capLook: root.capped ? root.look : null
+                onLight: root.below.light
+                capStyle: root.capStyle
+                labelStrength: root.look.labelStrength
+                secondStrength: root.look.secondStrength
                 resting: root.scrolling
                 // The top of the display, floating; docked, the room above
                 // the card always holds them.
@@ -1280,7 +1296,7 @@ InputPanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 10
+                radius: root.capped ? height * root.look.capRadius : 10
                 color: root.colours.ink
                 opacity: root.precisionHeld ? 0.22 : 0
             }
@@ -1303,6 +1319,7 @@ InputPanelWindow {
             Accessible.onPressAction: root.hideKeys()
 
             Rectangle {
+                visible: !root.capped
                 anchors.fill: parent
                 radius: 10
                 color: root.colours.ground
@@ -1310,6 +1327,9 @@ InputPanelWindow {
             KeyCap {
                 anchors.fill: parent
                 colours: root.colours
+                capLook: root.capped ? root.look : null
+                onLight: root.below.light
+                capStyle: root.capStyle
                 glyph: "hide"
                 down: parent.pressed
             }
@@ -1324,7 +1344,7 @@ InputPanelWindow {
             anchors.bottomMargin: root.outerGap
             visible: root.precisionActive
             controller: precisionController
-            colours: root.colours
+            colours: root.below
             keyboardUnderlayVisible: root.precisionHeld
         }
 

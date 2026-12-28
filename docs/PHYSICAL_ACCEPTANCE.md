@@ -112,8 +112,9 @@ device.
   finger. Both thumbs type at full and at small size without missed or wrong
   keys, and labels read over a light page, a dark one and a photo. A touch
   just beside them reaches the application.
-- **Stepping aside:** With the keys over the line being typed on, they move off
-  it a moment after the last key and never while a finger is down.
+- **Staying put:** Put anywhere, over the line being typed on too, floating keys
+  stay there while they are typed on, until they are carried again or put away.
+  Raised by a tap on a field they would cover, they come up beside it.
 - **Docking:** Let go at the bottom edge, they dock, and the dock and the window
   behave as they always have.
 - **Lock screen:** Floating keys come up floating there too, and unlock it.

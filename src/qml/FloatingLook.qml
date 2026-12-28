@@ -106,9 +106,8 @@ QtObject {
 
     // ---- Times, in ms at Plasma's default speed ----
     readonly property int stepAside: 280
-    // After the last key, a carry or a scroll, before they step aside.
+    // After the last key or a scroll, before they step aside.
     readonly property int asideAfterTyping: 420
-    readonly property int asideAfterCarry: 500
     readonly property int restAfterScroll: 420
     readonly property int doubleTap: 380
     // A cap goes down as fast as it is hit and springs back past its rest by

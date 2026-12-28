@@ -100,9 +100,12 @@ docked.
   the letters back and shows where `123` was, until its letter comes.
 - Place and size are kept for each display, and hold when its scale changes.
   They never leave the display.
-- They step aside so the line being typed on shows, and come back to their
-  place the next time they are raised. The window never moves for them, and
-  they never move under a finger. Only Kadunce tells the Keyboard where that
+- Where the person puts them they stay, also when the line typed on runs in
+  under them. Only as they come up, before anyone has touched them, do they
+  step aside for a field they would cover, and the next time they are
+  raised they are back in their place. Keys never placed on that display step
+  aside for the line whenever it needs it (`StepAside.qml`). The window never
+  moves for them, and they never move under a finger. Only Kadunce tells the Keyboard where that
   line is; without it, and in an application that does not say where its
   cursor is, they stay where they were put.
 

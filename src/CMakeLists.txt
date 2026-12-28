@@ -119,6 +119,7 @@ ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/KeySizing.qml
     qml/FloatingLook.qml
     qml/FloatingPlace.qml
+    qml/StepAside.qml
     qml/EmojiPanel.qml
     qml/PrecisionSurface.qml
     qml/LanguagePopup.qml

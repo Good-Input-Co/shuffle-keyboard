@@ -155,13 +155,12 @@ InputPanelWindow {
         onTypingLine: line => {
             const first = root.typingLine === null;
             root.typingLine = line;
-            // The first since the keys came up is why they came up.
-            if (first) root.stepAside(true);
-            else asideSoon.wait(root.look.asideAfterTyping);
+            aside.lineMoved(first);
         }
         onWorkScrolled: {
             if (!root.floating || root.handsOnKeys || root.presence < 1) return;
             root.scrolling = true;
+            aside.workScrolled();
             scrollRest.restart();
         }
     }
@@ -176,22 +175,28 @@ InputPanelWindow {
     }
     function rememberPlace() {
         root.floatHome = { x: root.floatX, y: root.floatY, key: root.floatKey, phone: root.floatPhone };
+        // This is home now: the seat that moves as the dock comes back is no
+        // other display.
+        root.homeDisplay = root.displayNow();
+        aside.put();
         const places = root.readPlaces();
         places[seat.output] = place.kept(root.floatX, root.floatY, root.floatCard);
         PlasmaKeyboardSettings.floatingPlaces = JSON.stringify(places);
         PlasmaKeyboardSettings.save();
         root.traceSpot("left at");
     }
+    function displayNow() {
+        return seat.output + " " + seat.size.width + "x" + seat.size.height;
+    }
     // Another display, or one of another size: their place on it. A dock that
     // came or went moves the seat alone, and not the keys.
     function followDisplay() {
-        const display = seat.output + " " + seat.size.width + "x" + seat.size.height;
-        if (root.floating && display !== root.homeDisplay && !floater.carrying) root.goHome();
+        if (root.floating && root.displayNow() !== root.homeDisplay && !floater.carrying) root.goHome();
     }
     // Where the person left them on this display, or low in its middle.
     function goHome() {
         if (!(seat.size.width > 0)) return;
-        root.homeDisplay = seat.output + " " + seat.size.width + "x" + seat.size.height;
+        root.homeDisplay = root.displayNow();
         floatMotion.stop();
         const left = place.fromKept(root.readPlaces()[seat.output]);
         root.floatPhone = left ? left.phone : false;
@@ -201,6 +206,7 @@ InputPanelWindow {
         root.floatY = at.y;
         root.floatHome = { x: at.x, y: at.y, key: root.floatKey, phone: root.floatPhone };
         root.traceSpot("at home at");
+        aside.cameUp(left !== null);
         root.stepAside(true);
     }
     function floatTo(x, y) {
@@ -215,6 +221,7 @@ InputPanelWindow {
     }
     // The keys step aside for the line being typed on; the app never moves.
     // From home they go as they come up, before anyone has their hands there.
+    // Whether they may is for StepAside to say.
     function stepAside(fromHome) {
         if (!root.floating || !root.typingLine || root.handsOnKeys) return;
         const from = fromHome && root.floatHome ? root.floatHome
@@ -235,23 +242,18 @@ InputPanelWindow {
         NumberAnimation { id: floatMotionX; target: root; property: "floatX"; duration: root.timed(root.look.stepAside); easing.type: Easing.OutCubic }
         NumberAnimation { id: floatMotionY; target: root; property: "floatY"; duration: root.timed(root.look.stepAside); easing.type: Easing.OutCubic }
     }
-    Timer {
-        id: asideSoon
-        function wait(ms) {
-            interval = ms;
-            restart();
-        }
-        onTriggered: {
-            if (root.handsOnKeys) wait(200);
-            else root.stepAside(false);
-        }
+    StepAside {
+        id: aside
+        hands: root.handsOnKeys
+        afterTyping: root.look.asideAfterTyping
+        onStep: fromHome => root.stepAside(fromHome)
     }
     Timer {
         id: scrollRest
         interval: root.look.restAfterScroll
         onTriggered: {
             root.scrolling = false;
-            root.stepAside(false);
+            aside.scrollEnded();
         }
     }
     onScrollingChanged: if (!scrolling) scrollRest.stop()
@@ -268,7 +270,6 @@ InputPanelWindow {
         root.floatX = at.x;
         root.floatY = at.y;
         root.rememberPlace();
-        asideSoon.wait(look.asideAfterCarry);
     }
 
     // The hand on the strip. Every place it reports is how far it has come.
@@ -405,7 +406,6 @@ InputPanelWindow {
             return;
         }
         root.rememberPlace();
-        asideSoon.wait(look.asideAfterCarry);
     }
     function setFloating(on) {
         PlasmaKeyboardSettings.floatingKeys = on;
@@ -939,7 +939,7 @@ InputPanelWindow {
             floater.endCarry();
             root.typingLine = null;
             root.scrolling = false;
-            asideSoon.stop();
+            aside.wentAway();
             floatMotion.stop();
         }
         if (visible) {

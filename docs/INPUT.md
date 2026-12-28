@@ -62,7 +62,7 @@ The Tette Dot is the key with a white dot, right of the space bar.
 | Tap the same key twice quickly | Types it twice. |
 | Hold a, e, i, o, u, n, c, s or y | Its accents appear above it. Slide to one and lift to type it. |
 | Lift above the accents, or below the held key | Types nothing. |
-| Lift without sliding, or past either end of the accents | Types the accent nearest your finger. |
+| Lift without sliding | Types the accent nearest your finger. |
 | Hold any other key but Delete or the space bar | Works once, when your finger lifts. It doesn't repeat. |
 | Tap Shift | Shifts the next key: a capital letter, or a mark's Shift character, such as `<` from comma. Shift then turns off. |
 | Tap Shift, Ctrl or Alt again before the next key | Turns it off. |

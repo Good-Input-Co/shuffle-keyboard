@@ -46,6 +46,7 @@ Item {
             field.terminal = false;
             field.silent = false;
             field.unsure = false;
+            field.wordAt = 0;
             field.prose = false;
             field.shiftOffered = false;
             field.reach = 0;
@@ -367,6 +368,20 @@ Item {
             field.wordAt -= 1000;
             // Long after, the cursor may be anywhere.
             verify(!field.inWord());
+        }
+        // Firefox says a box that asks for capitals is empty once more after its
+        // first letter.
+        function test_an_empty_field_begins_a_sentence_once() {
+            verify(field.mayBegin("", true, null));
+            verify(!field.mayBegin("", false, null));
+            tapChar("t");
+            verify(!field.mayBegin("", true, "t"));
+            verify(!field.mayBegin("", true, null));
+            verify(!field.mayBegin("\n", true, "\nt"));
+            // Emptied by the application, as a message is sent.
+            verify(field.mayBegin("", true, ""));
+            field.wordAt -= 1000;
+            verify(field.mayBegin("", true, null));
         }
         function test_an_offered_capital_is_for_letters_alone() {
             field.offerCapital(true);

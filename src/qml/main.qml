@@ -865,7 +865,7 @@ InputPanelWindow {
         const shared = root.sharedText;
         const before = keyField.asTyped(shared);
         keyField.offerCapital(thing.prose && PlasmaKeyboardSettings.autoCapitalizationEnabled
-                              && (shared !== "" ? !keyField.inWord() : thing.sentences) && keyField.beginsSentence(before));
+                              && keyField.mayBegin(shared, thing.sentences, written.text) && keyField.beginsSentence(before));
     }
     Connections {
         target: thing

@@ -370,6 +370,14 @@ Item {
     function inWord() {
         return Date.now() - wordAt < 1000;
     }
+    // Whether the text an application shares is where a capital may be offered.
+    // One that shares none has to have asked for capitals. It may be a letter
+    // behind there too, so right behind a letter the field is empty only where
+    // what was made out of it, known, says the same, as after a message is sent.
+    function mayBegin(shared, sentences, known) {
+        if (shared !== "") return !inWord();
+        return sentences && (!inWord() || known === "");
+    }
     // The text an application says is before the cursor, with what was only
     // just typed: Firefox is always a letter behind.
     function asTyped(shared) {

@@ -865,7 +865,7 @@ InputPanelWindow {
         const shared = root.sharedText;
         const before = keyField.asTyped(shared);
         keyField.offerCapital(thing.prose && PlasmaKeyboardSettings.autoCapitalizationEnabled
-                              && (thing.sentences || shared !== "") && keyField.beginsSentence(before));
+                              && (shared !== "" ? !keyField.inWord() : thing.sentences) && keyField.beginsSentence(before));
     }
     Connections {
         target: thing
@@ -875,6 +875,7 @@ InputPanelWindow {
         }
         function onFieldChanged() {
             written.reset();
+            keyField.wordAt = 0;
             root.fieldBefore = root.lastText;
             root.forgetShares();
         }

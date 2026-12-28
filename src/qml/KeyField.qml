@@ -361,6 +361,14 @@ Item {
     function remember(text) {
         typed = prose && !unsure ? (typed + text).slice(-2) : "";
         typedAt = Date.now();
+        wordAt = /\S$/.test(text) ? typedAt : 0;
+    }
+    // When a letter or mark was typed, if nothing but such came after it. No
+    // sentence begins right behind one, whatever the application says: Firefox
+    // tells of an emptied message box only once its first letter is in it.
+    property real wordAt: 0
+    function inWord() {
+        return Date.now() - wordAt < 1000;
     }
     // The text an application says is before the cursor, with what was only
     // just typed: Firefox is always a letter behind.
@@ -376,8 +384,10 @@ Item {
         const now = Date.now();
         const twice = prose && now - lastSpace < doubleSpace && /[^\s.,:;!?…(\[{-] $/.test(typed);
         lastSpace = twice ? 0 : now;
-        if (twice && endSentence()) typed = ". ";
-        else typeCharacter(" ", false);
+        if (twice && endSentence()) {
+            typed = ". ";
+            wordAt = 0;
+        } else typeCharacter(" ", false);
         if (prose && !unsure && activeLayer === "symbols") activeLayer = "letters";
     }
     function typeText(text) {
@@ -389,6 +399,7 @@ Item {
         keyRequested(key, text, modifierMask(shiftAsked));
         clearOneShots();
         typed = "";
+        wordAt = 0;
     }
     // A key leaves as a key press with its modifiers held whenever a modifier
     // must reach the application: any Ctrl or Alt chord, and Shift with a key
@@ -402,6 +413,7 @@ Item {
     function sendStep(key, modifiers) {
         keyRequested(key, "", modifiers);
         typed = "";
+        wordAt = 0;
     }
     function deleteOne() {
         sendSpecial(Qt.Key_Backspace, "");

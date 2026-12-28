@@ -352,6 +352,22 @@ Item {
             field.typedAt = Date.now() - 1000;
             compare(field.asTyped(data.shared), data.shared);
         }
+        // An emptied message box in Firefox is told of after its first letter.
+        function test_no_sentence_begins_right_behind_a_letter() {
+            field.unsure = true;
+            tapChar("t");
+            compare(field.typed, "");
+            verify(field.inWord());
+            tap(find("space"));
+            verify(!field.inWord());
+            tapChar("t");
+            tap(find("enter"));
+            verify(!field.inWord());
+            tapChar("t");
+            field.wordAt -= 1000;
+            // Long after, the cursor may be anywhere.
+            verify(!field.inWord());
+        }
         function test_an_offered_capital_is_for_letters_alone() {
             field.offerCapital(true);
             verify(field.shiftActive);

@@ -115,7 +115,8 @@ device.
 - **Each display:** On a display without touch the keys first come up floating,
   at their own size from the first frame, and on a touch display docked, with
   the window making room. Docked or lifted on one, the other keeps its own way,
-  also after a monitor is unplugged and plugged in again.
+  also after a monitor is unplugged and plugged in again. With a tablet's own
+  display switched off, the monitor's keys still come up floating.
 - **Staying put:** Put anywhere, over the line being typed on too, floating keys
   stay there while they are typed on, until they are carried again or put away.
   Raised by a tap on a field they would cover, they come up beside it.

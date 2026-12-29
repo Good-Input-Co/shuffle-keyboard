@@ -87,8 +87,11 @@ on the display they come up on, never as they last stood on another. At the
 sign-in screen they are docked until they are lifted.
 
 KWin ties each touchscreen to one display and tells nobody which, so the
-Keyboard reads its touchscreens and follows its rule (`touchscreen.h`). Which
-display the keys will come up on is KWin's word too (`scripts/keys-seat.js`).
+Keyboard reads its touchscreens and follows its rule (`touchscreen.h`), but for
+one thing: with a tablet's own display off, KWin gives its touch panel to the
+monitor, and the Keyboard does not count that monitor as one that can be touched.
+Which display the keys will come up on is KWin's word too
+(`scripts/keys-seat.js`).
 
 On a computer without any touchscreen the keys have no trackpad mark, and never
 come up by themselves, only from the tray entry or what else asks for them. That

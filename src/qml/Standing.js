@@ -21,13 +21,15 @@ function keep(kept, display, floats) {
     return JSON.stringify(all);
 }
 
-// about: greeter, touch (this display can be touched), anyTouch (some display
-// can), kept (floatingOn), and the one choice there used to be for every
+// about: greeter, touch (this display can be touched), anyTouch (the computer
+// has a touchscreen), kept (floatingOn), and the one choice there used to be for every
 // display, oldFloats and oldChosen.
 function floats(display, about) {
     const chosen = read(about.kept)[display];
     if (typeof chosen === "boolean") return chosen;
-    if (about.oldFloats) return true;
+    // Lifted once, they floated everywhere, wherever that was done. A display
+    // that can be touched begins docked all the same.
+    if (about.oldFloats && !about.touch) return true;
     if (about.greeter) return false;
     // Docked was then where the keys of a touch computer began, on every
     // display, so only where nothing can be touched was it chosen.

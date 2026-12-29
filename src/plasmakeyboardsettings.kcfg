@@ -44,7 +44,7 @@
             <default>600</default>
         </entry>
         <entry key="floatingKeys" type="bool">
-            <label>Whether the keys float on displays without a choice of their own in floatingOn. Read, and no longer written.</label>
+            <label>Whether the keys were left floating when one choice was for every display. Read, and no longer written.</label>
             <default>false</default>
         </entry>
         <entry key="standingChosen" type="bool">

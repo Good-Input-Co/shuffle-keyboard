@@ -39,6 +39,9 @@ private Q_SLOTS:
         const Touchscreen panel{QSizeF(288, 180), {}};
         const Touchscreen odd{QSizeF(250, 150), {}};
         const Touchscreen touchMonitor{QSizeF(608, 405), {}};
+        const Touchscreen tablet{QSizeF(284, 187.636), {}};
+        const Touchscreen roughlyMonitor{QSizeF(596, 420), {}};
+        const Touchscreen turnedMonitor{QSizeF(405, 608), {}};
         const Touchscreen tied{QSizeF(250, 150), QStringLiteral("DP-1")};
         const Touchscreen tiedToGone{QSizeF(608, 405), QStringLiteral("DP-9")};
         const QStringList dp{QStringLiteral("DP-1")};
@@ -52,7 +55,13 @@ private Q_SLOTS:
         QCOMPARE(touchDisplays({monitor, own}, {touchMonitor}), dp);
         QCOMPARE(touchDisplays({monitor, own}, {tied}), dp);
         QCOMPARE(touchDisplays({monitor, own}, {tiedToGone}), dp);
-        QCOMPARE(touchDisplays({monitor}, {odd}), dp);
+        QCOMPARE(touchDisplays({monitor}, {Touchscreen()}), dp);
+        QCOMPARE(touchDisplays({monitor}, {roughlyMonitor}), dp);
+        QCOMPARE(touchDisplays({monitor}, {turnedMonitor}), dp);
+        // A tablet's panel, as one really tells of itself, beside a monitor
+        // and with the tablet's own display off.
+        QCOMPARE(touchDisplays({monitor, own}, {tablet}), edp);
+        QCOMPARE(touchDisplays({monitor}, {tablet}), QStringList());
         QCOMPARE(touchDisplays({monitor, own}, {panel, touchMonitor, panel}), edp + dp);
     }
 };

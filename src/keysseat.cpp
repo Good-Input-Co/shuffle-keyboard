@@ -144,6 +144,11 @@ QStringList KeysSeat::touchDisplays() const
     return m_touchDisplays;
 }
 
+bool KeysSeat::hasTouchscreen() const
+{
+    return !m_touchscreens.isEmpty();
+}
+
 bool KeysSeat::greeter() const
 {
     static const bool is = qEnvironmentVariable("XDG_SESSION_CLASS") == QLatin1String("greeter");
@@ -300,7 +305,8 @@ void KeysSeat::askTouchscreens()
                 call->deleteLater();
                 const QDBusPendingReply<QVariantMap> reply = *call;
                 const QVariantMap about = reply.isError() ? QVariantMap() : reply.value();
-                if (about.value(QStringLiteral("touch")).toBool()) {
+                // One the person switched off touches nothing.
+                if (about.value(QStringLiteral("touch")).toBool() && about.value(QStringLiteral("enabled"), true).toBool()) {
                     heard->touchscreens << Touchscreen{qdbus_cast<QSizeF>(about.value(QStringLiteral("size"))),
                                                        about.value(QStringLiteral("outputName")).toString()};
                 }
@@ -314,7 +320,11 @@ void KeysSeat::askTouchscreens()
 
 void KeysSeat::hearTouchscreens(const QList<Touchscreen> &touchscreens)
 {
+    const bool had = hasTouchscreen();
     m_touchscreens = touchscreens;
+    if (had != hasTouchscreen()) {
+        Q_EMIT hasTouchscreenChanged();
+    }
     findTouchDisplays();
 }
 

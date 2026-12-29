@@ -103,7 +103,7 @@ InputPanelWindow {
     // where they are for a mouse, they float, until the person chooses there.
     readonly property bool onTouch: seat.touchDisplays.includes(seat.display)
     readonly property bool floating: Standing.floats(seat.display, {
-        greeter: seat.greeter, touch: root.onTouch, anyTouch: seat.touchDisplays.length > 0,
+        greeter: seat.greeter, touch: root.onTouch, anyTouch: seat.hasTouchscreen,
         kept: PlasmaKeyboardSettings.floatingOn,
         oldFloats: PlasmaKeyboardSettings.floatingKeys, oldChosen: PlasmaKeyboardSettings.standingChosen
     })

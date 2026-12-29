@@ -49,6 +49,8 @@ class KeysSeat : public QObject, protected QDBusContext
     Q_PROPERTY(bool displaySaid READ displaySaid NOTIFY seatChanged)
     /// The displays that can be touched.
     Q_PROPERTY(QStringList touchDisplays READ touchDisplays NOTIFY touchDisplaysChanged)
+    /// Whether there is a touchscreen at all, also one whose display is off.
+    Q_PROPERTY(bool hasTouchscreen READ hasTouchscreen NOTIFY hasTouchscreenChanged)
     /// The sign-in screen.
     Q_PROPERTY(bool greeter READ greeter CONSTANT)
 
@@ -76,6 +78,7 @@ public:
     QString display() const;
     bool displaySaid() const;
     QStringList touchDisplays() const;
+    bool hasTouchscreen() const;
     bool greeter() const;
     QString output() const;
     bool settled() const;
@@ -98,6 +101,7 @@ Q_SIGNALS:
     void fallbackOutputChanged();
     void seatChanged();
     void touchDisplaysChanged();
+    void hasTouchscreenChanged();
     /// The line the text cursor is on, on the display the keys are on.
     void typingLine(const QRectF &line);
     void workScrolled();

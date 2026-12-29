@@ -19,11 +19,13 @@ class Device : public QObject
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.kde.KWin.InputDevice")
     Q_PROPERTY(bool touch MEMBER touch CONSTANT)
+    Q_PROPERTY(bool enabled MEMBER enabled CONSTANT)
     Q_PROPERTY(QSizeF size MEMBER size CONSTANT)
     Q_PROPERTY(QString outputName MEMBER outputName CONSTANT)
 
 public:
     bool touch = false;
+    bool enabled = true;
     QSizeF size;
     QString outputName;
 };
@@ -84,6 +86,14 @@ private Q_SLOTS:
         QTRY_COMPARE(seat.touchDisplays(), QStringList{QStringLiteral("DP-1")});
         m_panel.outputName.clear();
         m_panel.size = QSizeF(1, 1);
+        Q_EMIT m_devices.deviceAdded(QStringLiteral("event1"));
+        QTRY_COMPARE(seat.touchDisplays(), QStringList{QStringLiteral("eDP-1")});
+        QVERIFY(seat.hasTouchscreen());
+        m_panel.enabled = false;
+        Q_EMIT m_devices.deviceAdded(QStringLiteral("event1"));
+        QTRY_COMPARE(seat.touchDisplays(), QStringList());
+        QVERIFY(!seat.hasTouchscreen());
+        m_panel.enabled = true;
         Q_EMIT m_devices.deviceAdded(QStringLiteral("event1"));
         QTRY_COMPARE(seat.touchDisplays(), QStringList{QStringLiteral("eDP-1")});
         m_devices.names = {QStringLiteral("event0")};

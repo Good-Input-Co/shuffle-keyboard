@@ -31,7 +31,8 @@ TestCase {
     }
 
     function test_the_one_choice_there_used_to_be() {
-        verify(Standing.floats("eDP-1", about({ touch: true, oldFloats: true, oldChosen: true })));
+        verify(!Standing.floats("eDP-1", about({ touch: true, oldFloats: true, oldChosen: true })));
+        verify(Standing.floats("DP-1", about({ oldFloats: true, oldChosen: true })));
         verify(Standing.floats("DP-1", about({ oldChosen: true })));
         verify(!Standing.floats("DP-1", about({ oldChosen: true, anyTouch: false })));
         const kept = Standing.keep("", "eDP-1", false);

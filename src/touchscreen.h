@@ -46,11 +46,29 @@ struct DisplaySize {
     QSizeF size;
 };
 
+/// Whether the glass could lie over that display, either way up. A panel and
+/// its display differ by some millimetres; a size nobody told rules nothing out.
+inline bool couldCover(const Touchscreen &touchscreen, const DisplaySize &display)
+{
+    if (touchscreen.size.isEmpty() || display.size.isEmpty()) {
+        return true;
+    }
+    const auto near = [](qreal one, qreal other) {
+        return std::abs(one - other) <= 0.2 * std::max(one, other);
+    };
+    const auto covers = [&](const QSizeF &glass) {
+        return near(glass.width(), display.size.width()) && near(glass.height(), display.size.height());
+    };
+    return covers(touchscreen.size) || covers(touchscreen.size.transposed());
+}
+
 /**
  * The displays that can be touched. KWin ties each touchscreen to one display
  * and tells nobody which, so this follows its rule (libinput/connection.cpp,
  * applyScreenToDevice): the display the person chose, else the one of its
- * size, else the computer's own.
+ * size, else the computer's own. KWin's last resort is any display at all,
+ * and there this parts from it: with the computer's own display off, its
+ * touch panel does not make the monitor one that can be touched.
  */
 inline QStringList touchDisplays(const QList<DisplaySize> &displays, const QList<Touchscreen> &touchscreens)
 {
@@ -75,8 +93,10 @@ inline QStringList touchDisplays(const QList<DisplaySize> &displays, const QList
                     || display.name.startsWith(QLatin1String("DSI"));
             });
         }
-        if (name.isEmpty() && !displays.isEmpty()) {
-            name = displays.constFirst().name;
+        if (name.isEmpty()) {
+            name = where([&](const DisplaySize &display) {
+                return couldCover(touchscreen, display);
+            });
         }
         if (!name.isEmpty() && !touched.contains(name)) {
             touched << name;

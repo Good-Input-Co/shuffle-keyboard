@@ -31,31 +31,93 @@ Itasca, whose one core sheet is Kadunce's `docs/ITASCA-VISUAL-LANGUAGE.md`:
 colour, type, space, shape, depth and motion come from there, and the card
 and its keys are picks from those layers.
 
-The keyboard is a card: a `#141414` surface with a hairline border and 10 px
-rounded top corners, which its keys and the precision surface share. It keeps
-a 10 px gutter, the same as Kadunce's cards, at the left and right only. It
-sits flush with the screen's bottom edge and lies over the window above, since
-a gutter there would only cost rows.
+The keyboard is a card with rounded top corners and a hairline border, which its
+keys and the precision surface share. Docked and floating it has one look, and
+only size and place set the two apart. Docked, it keeps a 10 px gutter, the
+same as Kadunce's cards, at the left and right only. It sits flush with the
+screen's bottom edge and lies over the window above, since a gutter there would
+only cost rows.
 
-The card is monochrome: that dark surface, Ghost White `#F8F8FF` and grey
-hairlines, with no accent colour. Keys have hairline outlines, open spacing
-and floating Ghost White labels. A key that is on (Shift, Caps, Ctrl, Alt)
-fills. There are no skeuomorphic keys, dense outlines or permanent toolbars.
+- Where Kadunce runs the card is a pane of glass: the work beneath, softened, its
+  colours kept and its brightness held to a range the labels read over. The
+  glass is dark over dark work and light over light work. On their way up or
+  down docked keys keep the tone they had, since the edge they rise from says
+  nothing of the work they will lie over.
+- Where it does not run, and at the sign-in screen, a docked card is plain:
+  `#141414`, or the style's own light surface (below).
+- Each key is a black keycap, cut in the proportions of the one in inputOS's
+  mark, with Ghost White `#F8F8FF` labels whichever way the glass has turned and
+  whatever the Plasma style. Go is the same cap in white. `keycaps` in the
+  settings file also takes `clear` and `solid`; without glass docked keys are
+  solid but for `clear`.
+- A keycap moves as a real one does: it sinks into its well at the touch and
+  springs back when let go, and the quickest tap still shows. One in force for
+  the next key (Shift, Ctrl, Alt) stays down with its line lit; one locked on
+  has a light as well.
+- There is no accent colour, and there are no permanent toolbars.
 
-The card follows the Plasma style, as the desktop's panels do, not the colours
-programs use. It uses the dark colours above unless the style is light and
-its text reads on it (WCAG AA, 4.5:1). Then the surface is the style's
-window colour, the labels its text colour, and every hairline, fill and the
-trackpad are mixed from those two, so a label and what it sits on always come
-from the same style. The accents' pop-up stands on the style's view colour where
-the labels read on it, and on the card's own colour where they do not. A style
-that keeps its panels dark under light programs keeps the keys dark. At the
-sign-in screen the keys are always dark.
+A card without glass follows the Plasma style, as the desktop's panels do, not
+the colours programs use. It uses the dark colours above unless the style is
+light and its text reads on it (WCAG AA, 4.5:1). Then the surface is the
+style's window colour, the labels its text colour, and every hairline, fill and
+the trackpad are mixed from those two, so a label and what it sits on always
+come from the same style. The accents' pop-up stands on the style's view colour
+where the labels read on it, and on the card's own colour where they do not. A
+style that keeps its panels dark under light programs keeps the keys dark. At
+the sign-in screen the keys are always dark.
 
 Its top strip, 10 px above a 6 px band and 10 px below it, is kept clear for
 word predictions, which the Keyboard does not offer yet (§ Not yet included).
-The strip stays empty and ignores touches. There is no handle; the Hide key puts
-the keys away.
+A short line in it is what the keys are lifted by (§ Floating keys). It does
+not put them away; the Hide key does.
+
+## Floating keys
+
+Docked keys stand on the bottom edge, and the window typed into makes room.
+Floating keys lie over the windows, which keep their size and place. The person
+lifts the keys off the edge by the strip and docks them there again
+([`INPUT.md`](INPUT.md) § The strip); how they were left is how they come up
+next. The layout, the gestures and every key's meaning are the same.
+
+On a computer without a touchscreen the keys are for a mouse: they float until
+the person docks them, first at a size for a display on a desk, and have no
+trackpad mark. They never come up by themselves there, only from the tray entry
+or what else asks for them. The touchscreen is looked for in udev's record as
+the Keyboard starts (`touchscreen.h`), since KWin counts any program that may
+move the pointer as one, and the Keyboard does not ask to move it there, or
+every program would be told of a touchscreen. The sign-in screen keeps them
+docked.
+
+- They take no room. No window resizes, and the dock and every panel stay.
+- Without glass (§ The card) each floating key is a pane of the card's surface that the work
+  beneath shows through a little, with the card fainter between them.
+- While that work is scrolled, only the keys' outlines show.
+- Their size is the person's, from keys of 11 mm to ones that fill the
+  display's width, or of 21 mm where that is less. Pulled in further they
+  change to a phone's layout, ten keys across, so no key gets too small to hit;
+  pulled out they change back. A double tap on the strip does the same. In it
+  Esc, Tab, Ctrl and Alt wait behind `123`; a Ctrl or Alt tapped there brings
+  the letters back and shows where `123` was, until its letter comes.
+- Place and size are kept for each display, and hold when its scale changes.
+  They never leave the display.
+- Where the person puts them they stay, also when the line typed on runs in
+  under them. Only as they come up, before anyone has touched them, do they
+  step aside for a field they would cover, and the next time they are
+  raised they are back in their place. Keys never placed on that display step
+  aside for the line whenever it needs it (`StepAside.qml`). The window never
+  moves for them, and they never move under a finger. Only Kadunce tells the Keyboard where that
+  line is; without it, and in an application that does not say where its
+  cursor is, they stay where they were put.
+
+`FloatingLook.qml` holds every size, strength, distance and time they are drawn
+and moved by, and `FloatingPlace.qml` the sums that place them.
+
+KWin seats an input panel at the bottom centre and nowhere else. So the panel
+of floating keys is a speck that takes no touch, and the keys are drawn on a
+surface that hangs from it (`KeysSurface`). KWin tells its clients nothing of
+where it seats a panel, so a KWin script the Keyboard loads says it on the
+session bus (`scripts/keys-seat.js`, `KeysSeat`); it reads and moves nothing,
+and the Keyboard listens only to KWin.
 
 ## Layout
 
@@ -182,7 +244,9 @@ Editing is on the keys, not beside them:
   key block into a surface that moves the text cursor with arrow keys, so it
   works wherever arrow keys do, terminals included.
 - **The delete scrub.** A drag left from Delete marks characters to delete; a
-  flick left deletes a word.
+  flick left deletes a word. The number on the key is what is marked, wherever
+  the application says what stands before the cursor
+  (`src/qml/DeleteMarks.qml`).
 - **Modifier chords**: Ctrl, Z undoes and Ctrl, Shift, Z redoes, as the
   application defines them. A pending Shift, Ctrl or Alt reaches the
   application with every key that types no letter, Go, Tab, the space bar,
@@ -190,6 +254,18 @@ Editing is on the keys, not beside them:
   Shift with the caret trackpad selects. Double-tapped, Ctrl or Alt stays on
   until tapped again or the keys go away. Keys reach the application being
   typed into; the desktop's own shortcuts, such as Alt+Tab, do not hear them.
+
+Writing has the habits a phone teaches: a capital at the start of a sentence,
+two spaces for a full stop, a slide to the right key, and the letters back after
+a symbol. They rest on what the application says of its text field, and none of
+them changes a word already typed.
+
+A letter that lands between two keys goes to the likelier one. How likely comes
+from a table of how English letters follow one another (`src/nextletter/make.py`),
+fixed in the build, and only the last two letters are looked at for it. For the
+number on Delete, what stands before the cursor is held in memory while its
+field is written in (`src/qml/TextBefore.qml`), and never where a password may be
+asked for. Nothing typed is learned, stored or sent.
 
 There is no history scrub. [`INPUT.md`](INPUT.md) § Caret trackpad and
 § Delete give each input.
@@ -264,7 +340,16 @@ Without Kadunce, nothing answers and nothing changes. When Kadunce sends the
 keys away (`keysSentAway` on `co.goodinput.Kadunce`), because the window typed
 into was put away or closed and the next one's field did not ask for them, they
 go as the Hide key sends them and the compositor hides them once they are out,
-so the dock returns after them. A request for the keys
+so the dock returns after them. For floating keys Kadunce also says where the
+line being typed on is (`typingLineMoved`) and that the work under them is being
+scrolled (`workScrolled`). Kadunce draws the glass under the keys: the compositor
+alone can see what is behind them. The Keyboard tells it the card's shape on the
+surface the keys are drawn on (`keysGlass`, sent only when that shape changes;
+`KeysGlass`), is answered whether the glass is drawn, and hears when it turns
+light or dark (`keysGlassTone`) and when Kadunce comes or goes
+(`keysGlassHere`). Docked keys on their way up or down say nothing more: the
+glass goes by the top of their input region, which is sent with the frame it
+belongs to. A request for the keys
 made on the person's behalf, from the tray entry or the precision surface, goes
 through Kadunce when it is running, so Kadunce knows it was asked; otherwise it
 goes to the compositor directly.
@@ -282,7 +367,8 @@ The region follows keys on screen, not requests for them. While keys are shown,
 the Keyboard asks the Bottom Surface for the region, and the surface decides
 what giving it up means. Keys standing on a display other than the one the
 surface presents on ask nothing of it and do not wait for it: the dock stays
-where it is. The region goes back once the keys have gone. When the
+where it is. So do floating keys, which give the region back as they are lifted
+and ask for it again as they dock. The region goes back once the keys have gone. When the
 compositor hides the keys, the region waits as long as the keys do before it
 goes back (150 ms, or up to 1.65 s after the Tette Dot), so a field handing over
 to the next one never brings the dock back in between. Keys the compositor hid

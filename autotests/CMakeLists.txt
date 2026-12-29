@@ -34,6 +34,10 @@ endif()
 # When the keys are drawn light, without a theme to read.
 ecm_add_test(keysthemetest.cpp LINK_LIBRARIES Qt::Gui Qt::Test)
 target_include_directories(keysthemetest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+ecm_add_test(touchscreentest.cpp LINK_LIBRARIES Qt::Core Qt::Test)
+target_include_directories(touchscreentest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+ecm_add_test(textstepstest.cpp LINK_LIBRARIES Qt::Core Qt::Test)
+target_include_directories(textstepstest PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 # The bottom of the screen against stand-ins for KWin, the Bottom Surface and
 # Plasma's shell, on a session bus of the test's own.

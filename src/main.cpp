@@ -12,6 +12,7 @@
 #include "plasmakeyboardsettings.h"
 #include "precisioncontroller.h"
 #include "settingsfile.h"
+#include "touchscreen.h"
 #ifdef SHUFFLE_KEYBOARD_FAKE_INPUT
 #include "fakeinputpointer.h"
 #endif
@@ -130,8 +131,10 @@ int main(int argc, char **argv)
 #ifdef SHUFFLE_KEYBOARD_FAKE_INPUT
     // Before the engine, so that it outlives every precision surface. Only a
     // Wayland client can hold it; anywhere else the surface asks the portal.
+    // Holding it makes KWin tell every program there is a touchscreen, so where
+    // there is none it stays unasked for, and the surface is not offered.
     std::optional<FakeInputPointer> directPointer;
-    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"))) {
+    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland")) && !noTouchscreen()) {
         directPointer.emplace();
         PrecisionController::setDirectPointer(&*directPointer);
     }

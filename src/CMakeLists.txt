@@ -18,6 +18,9 @@ if(PlasmaWaylandProtocols_FOUND)
     target_compile_definitions(plasma-keyboard PRIVATE SHUFFLE_KEYBOARD_FAKE_INPUT)
 endif()
 
+target_compile_definitions(plasma-keyboard PRIVATE
+    SHUFFLE_KEYBOARD_SEAT_SCRIPT="${KDE_INSTALL_FULL_DATADIR}/shuffle-keyboard/scripts/keys-seat.js")
+
 target_sources(plasma-keyboard PRIVATE
     main.cpp
     inputpanelintegration.cpp
@@ -34,6 +37,13 @@ target_sources(plasma-keyboard PRIVATE
     bottomsurfacecoordinator.cpp
     bottomsurfacecoordinator.h
     keysrequest.h
+    keysglass.cpp
+    keysglass.h
+    keysseat.cpp
+    keysseat.h
+    keyssurface.cpp
+    keyssurface.h
+    touchscreen.h
     keystheme.cpp
     keystheme.h
     keysthemerule.h
@@ -103,10 +113,14 @@ ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/main.qml
     qml/KeyField.qml
     qml/KeyLanguages.js
+    qml/NextLetter.js
     qml/KeyCap.qml
     qml/KeyGlyph.qml
     qml/KeysPalette.qml
     qml/KeySizing.qml
+    qml/FloatingLook.qml
+    qml/FloatingPlace.qml
+    qml/StepAside.qml
     qml/EmojiPanel.qml
     qml/PrecisionSurface.qml
     qml/LanguagePopup.qml
@@ -114,6 +128,8 @@ ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/DiacriticsOverlay.qml
     qml/OverlayWindow.qml
     qml/ColdStartHold.qml
+    qml/TextBefore.qml
+    qml/DeleteMarks.qml
 )
 ecm_finalize_qml_module(plasma-keyboard)
 
@@ -160,5 +176,6 @@ install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/org.shuffle.Keyboard.desktop DESTIN
 add_subdirectory(styles)
 add_subdirectory(qmlplugin)
 
+install(FILES scripts/keys-seat.js DESTINATION ${KDE_INSTALL_DATADIR}/shuffle-keyboard/scripts)
 install(DIRECTORY layouts DESTINATION ${KDE_INSTALL_DATADIR}/shuffle-keyboard)
 install(DIRECTORY overlay/diacritics DESTINATION ${KDE_INSTALL_DATADIR}/shuffle-keyboard)

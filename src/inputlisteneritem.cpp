@@ -12,6 +12,7 @@
 #include "keysrequest.h"
 #include "logging.h"
 #include "plasmakeyboardsettings.h"
+#include "textsteps.h"
 
 #include "overlay/longpresstrigger.h"
 #include "overlay/overlaycontroller.h"
@@ -29,6 +30,7 @@
 #include <QTextFormat>
 #include <QTimer>
 
+#include <algorithm>
 #include <execinfo.h>
 #include <set>
 
@@ -42,26 +44,21 @@ Q_GLOBAL_STATIC_WITH_ARGS(const std::set<int>,
                           {
                               Qt::Key_Context1 // Triggered by "special keys" button
                           });
-// Keys to always capture for keyboard navigation
-QList<Qt::Key> initCapture()
-{
-    return {
-        Qt::Key_Left,
-        Qt::Key_Right,
-        Qt::Key_Up,
-        Qt::Key_Down,
-    };
-}
-Q_GLOBAL_STATIC_WITH_ARGS(const QList<Qt::Key>, KEYBOARD_NAVIGATION_CAPTURE_KEYS, (initCapture()));
-
-// Keys to capture when keyboard navigation is active
-Q_GLOBAL_STATIC_WITH_ARGS(const QList<Qt::Key>, KEYBOARD_NAVIGATION_ACTIVE_CAPTURE_KEYS, (initCapture() + QList<Qt::Key>{Qt::Key_Return}));
-
 namespace
 {
 void writeTrace(const QString &line)
 {
     static QFile file(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/shuffle-keyboard-trace.log"));
+    // It stays small however long the session lasts: past a megabyte it starts
+    // over, and the one before it is kept beside it.
+    constexpr qint64 most = 1024 * 1024;
+    if (file.isOpen() && file.size() > most) {
+        const QString before = file.fileName() + QStringLiteral(".1");
+        file.close();
+        QFile::remove(before);
+        QFile::copy(file.fileName(), before);
+        file.resize(0);
+    }
     if (!file.isOpen() && !file.open(QIODevice::Append | QIODevice::Text)) {
         return;
     }
@@ -171,6 +168,9 @@ InputListenerItem::InputListenerItem()
         QGuiApplication::inputMethod()->reset();
     });
     connect(&m_input, &InputPlugin::contentTypeChanged, this, &InputListenerItem::contentPurposeChanged);
+    connect(&m_input, &InputPlugin::contextChanged, this, &InputListenerItem::fieldChanged);
+    connect(&m_input, &InputPlugin::contextChanged, this, &InputListenerItem::contentPurposeChanged);
+    connect(&m_input, &InputPlugin::surroundingTextChanged, this, &InputListenerItem::textBeforeChanged);
     connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, [this] {
         const bool visible = QGuiApplication::inputMethod()->isVisible();
         writeTrace(QStringLiteral("Qt input method visible=%1, window visible=%2").arg(visible ? 1 : 0).arg(window()->isVisible() ? 1 : 0));
@@ -190,24 +190,6 @@ InputListenerItem::InputListenerItem()
             keyEvent->accept();
             return;
         }
-        // The window can have isVisible() = true, but not be shown by the compositor if the input panel is suppressed
-        if (!window()->isExposed()) {
-            return;
-        }
-
-        if (PlasmaKeyboardSettings::self()->keyboardNavigationEnabled()) {
-            // Keys to capture for keyboard navigation
-            const auto keys = m_keyboardNavigationActive ? *KEYBOARD_NAVIGATION_ACTIVE_CAPTURE_KEYS : *KEYBOARD_NAVIGATION_CAPTURE_KEYS;
-
-            // Forward and accept keyboard navigation events
-            for (const auto key : keys) {
-                if (keyEvent->key() == key) {
-                    keyEvent->accept();
-                    Q_EMIT keyNavigationPressed(key);
-                    break;
-                }
-            }
-        }
     });
     connect(&m_input, &InputPlugin::keyReleased, this, [this](QKeyEvent *keyEvent) {
         // qCDebug(PlasmaKeyboard) << "keyReleased. keycode:" << keyEvent->key() << "text:" << keyEvent->text();
@@ -216,24 +198,6 @@ InputListenerItem::InputListenerItem()
         if (m_overlayController && m_overlayController->processKeyRelease(keyEvent)) {
             keyEvent->accept();
             return;
-        }
-        // The window can have isVisible() = true, but not be shown by the compositor if the input panel is suppressed
-        if (!window()->isExposed()) {
-            return;
-        }
-
-        if (PlasmaKeyboardSettings::self()->keyboardNavigationEnabled()) {
-            // Keys to capture for keyboard navigation
-            const auto keys = m_keyboardNavigationActive ? *KEYBOARD_NAVIGATION_ACTIVE_CAPTURE_KEYS : *KEYBOARD_NAVIGATION_CAPTURE_KEYS;
-
-            // Forward and accept keyboard navigation events
-            for (const auto key : keys) {
-                if (keyEvent->key() == key) {
-                    keyEvent->accept();
-                    Q_EMIT keyNavigationReleased(key);
-                    break;
-                }
-            }
         }
     });
 
@@ -261,6 +225,76 @@ InputListenerItem::InputListenerItem()
 int InputListenerItem::contentPurpose() const
 {
     return static_cast<int>(m_input.contentPurpose());
+}
+
+bool InputListenerItem::prose() const
+{
+    static const bool greeter = qEnvironmentVariable("XDG_SESSION_CLASS") == QLatin1String("greeter");
+    if (greeter || !m_input.hasContext()) {
+        return false;
+    }
+    constexpr uint32_t notWriting = InputPlugin::content_hint_password | InputPlugin::content_hint_lowercase;
+    if (uint32_t(m_input.contentHint()) & notWriting) {
+        return false;
+    }
+    switch (m_input.contentPurpose()) {
+    case InputPlugin::content_purpose_normal:
+    case InputPlugin::content_purpose_alpha:
+    case InputPlugin::content_purpose_name:
+        return true;
+    default:
+        return false;
+    }
+}
+
+QString InputListenerItem::textBefore() const
+{
+    const QByteArray text = m_input.surroundingText().toUtf8();
+    const auto cursor = std::min(m_input.cursorPos(), m_input.anchorPos());
+    return QString::fromUtf8(text.first(std::min<qsizetype>(cursor, text.size())));
+}
+
+bool InputListenerItem::sentences() const
+{
+    return prose() && (uint32_t(m_input.contentHint()) & InputPlugin::content_hint_auto_capitalization);
+}
+
+bool InputListenerItem::secret() const
+{
+    return (uint32_t(m_input.contentHint()) & InputPlugin::content_hint_password) || m_input.contentPurpose() == InputPlugin::content_purpose_password;
+}
+
+bool InputListenerItem::selects() const
+{
+    return m_input.cursorPos() != m_input.anchorPos();
+}
+
+QString InputListenerItem::wholeText() const
+{
+    return m_input.surroundingText();
+}
+
+QString InputListenerItem::textToSelectionEnd() const
+{
+    const QByteArray text = m_input.surroundingText().toUtf8();
+    const auto end = std::max(m_input.cursorPos(), m_input.anchorPos());
+    return QString::fromUtf8(text.first(std::min<qsizetype>(end, text.size())));
+}
+
+int InputListenerItem::steps(const QString &text) const
+{
+    return cursorSteps(text);
+}
+
+int InputListenerItem::stepsBefore(const QString &text, int steps) const
+{
+    return stepsBack(text, steps);
+}
+
+bool InputListenerItem::fieldless() const
+{
+    return !m_input.hasContext()
+        || (m_input.contentHint() == InputPlugin::content_hint_latin && m_input.contentPurpose() == InputPlugin::content_purpose_normal);
 }
 
 OverlayController *InputListenerItem::overlayController() const

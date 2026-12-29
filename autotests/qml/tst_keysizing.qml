@@ -18,6 +18,12 @@ Item {
     KeySizing { id: ten; screenWidth: 1280; screenHeight: 800; pixelDensity: (1280 / 217.6 + 800 / 136) / 2 }
     // A screen too narrow for 16 mm keys across: 200 by 150 mm at 4 px/mm.
     KeySizing { id: narrow; screenWidth: 800; screenHeight: 600; pixelDensity: 4 }
+    // The Z13 at 200%, and a 28-inch 3:2 monitor at 175% beside it.
+    KeySizing { id: tablet; screenWidth: 1280; screenHeight: 800; pixelDensity: 1280 / 288 }
+    KeySizing { id: monitor; screenWidth: 2194.29; screenHeight: 1462.86; pixelDensity: 2194.29 / 596 }
+    // The same monitor turned upright, and a big one that does not say its size.
+    KeySizing { id: upright; screenWidth: 1462.86; screenHeight: 2194.29; pixelDensity: 2194.29 / 596 }
+    KeySizing { id: unknownBig; screenWidth: 3840; screenHeight: 2160 }
     // The same Surface Go, saying nothing about its size.
     KeySizing { id: unknown; screenWidth: 1280; screenHeight: 853.33 }
 
@@ -56,8 +62,27 @@ Item {
             verify(mm(narrow, narrow.rowHeight) < 16);
         }
 
-        function test_unknownSizeKeepsItsShare() {
-            compare(unknown.panelHeight, Math.round(853.33 * 0.44));
+        // Docked keys are no bigger on a monitor than on the tablet, in
+        // millimetres, and stand in the middle of its bottom edge.
+        function test_aMonitorGetsTheTabletsCard() {
+            compare(tablet.panelHeight, 352);
+            compare(tablet.sideGutter, 10);
+            for (const big of [monitor, upright]) {
+                const width = big.screenWidth - big.sideGutter * 2;
+                fuzzyCompare(mm(big, width), mm(tablet, 1260), 1);
+                fuzzyCompare(mm(big, big.panelHeight), mm(tablet, 352), 1);
+                verify(mm(big, big.rowHeight) >= 16);
+                verify(mm(big, big.rowHeight) <= mm(tablet, tablet.rowHeight));
+                verify(mm(big, big.keyGap) <= mm(tablet, tablet.keyGap) + 0.1);
+                compare(big.keyUnitWidth, big.rowHeight);
+                compare(big.sideGutter, Math.floor(big.sideGutter));
+            }
+        }
+
+        function test_unknownSizeKeepsItsShareUpToTheTablets() {
+            compare(unknownBig.panelHeight, 352);
+            compare(unknownBig.sideGutter, (3840 - 1260) / 2);
+            compare(unknown.panelHeight, 352);
             compare(unknown.rowHeight, unknown.shareRowHeight);
         }
     }

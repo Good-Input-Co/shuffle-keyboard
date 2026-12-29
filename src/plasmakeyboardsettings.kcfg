@@ -44,12 +44,16 @@
             <default>600</default>
         </entry>
         <entry key="floatingKeys" type="bool">
-            <label>Whether the keys float over the apps instead of standing on the bottom edge.</label>
+            <label>Whether the keys were left floating when one choice was for every display. Read, and no longer written.</label>
             <default>false</default>
         </entry>
         <entry key="standingChosen" type="bool">
-            <label>Whether the person chose between floating and docked keys. Until then they float where there is no touchscreen.</label>
+            <label>Whether floatingKeys was chosen by the person. Read, and no longer written.</label>
             <default>false</default>
+        </entry>
+        <entry key="floatingOn" type="String">
+            <label>Whether the person left the keys floating on each display, as JSON. On any other they float unless it can be touched.</label>
+            <default></default>
         </entry>
         <entry key="floatingPlaces" type="String">
             <label>Where floating keys were left on each display, and how big, as JSON.</label>

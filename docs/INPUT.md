@@ -56,7 +56,7 @@ so they float over your windows. Floating keys also have a mark at each corner.
 
 | Input | What happens |
 | --- | --- |
-| Drag the keys up by the strip | They come off the edge and float. The line rises twice to show you, the first three times the keys open, until you've done it. |
+| Drag the keys up by the strip | They come off the edge and float. |
 | Drag floating keys by the strip | They go where you take them, up to the edges of the display. |
 | Let floating keys go at the bottom edge | They dock there. While you hold them there, a mark shows the place they'll take. |
 | Drag a corner of floating keys | They get larger or smaller. The opposite bottom corner stays still until the keys reach the side of the display. Made small enough, they change to a phone's layout, and back when you make them larger. |

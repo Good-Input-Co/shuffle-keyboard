@@ -118,6 +118,11 @@ out and in.
 | Put them anywhere, even over the line you're typing | They stay there until you carry or close them |
 | Close them, then tap a field they would cover | They open beside it |
 | Let them go at the bottom edge | They dock, and the dock and the window behave as before |
+| Open the keys on a display without touch, for the first time | They float, at their own size from the first frame |
+| Open them on a touch display, for the first time | They're docked, and the window makes room |
+| Dock or lift them on one display, then open them on the other | The other keeps its own way, also after you unplug a monitor and plug it back in |
+| Switch the tablet's own display off, and open them on the monitor | They still float |
+| Dock them on a monitor | They're no bigger under a ruler than on the tablet, in the middle of the bottom edge |
 | Lock the screen with the keys floating | They float there too, and unlock it |
 
 ## Looks

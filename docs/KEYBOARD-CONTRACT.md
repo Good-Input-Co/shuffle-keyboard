@@ -53,7 +53,7 @@ also float ([below](#floating-keys)). They look the same either way.
 | Keys | Black keycaps, in the proportions of the one in inputOS's mark. Go is the same cap in white |
 | Labels | Ghost White, `#F8F8FF`, on any glass and any Plasma style |
 | Corners | 10 px, at the top of the card only |
-| Space at the sides | 10 px left and right, the same as Kadunce's default gap |
+| Space at the sides | 10 px left and right, the same as Kadunce's default gap. More on a screen bigger than a tablet's ([below](#height)) |
 | Space at the bottom | None. A gap there would only cost key height |
 | Strip above the keys | 26 px, with a short line you lift the keys by |
 
@@ -87,8 +87,23 @@ the desktop's panels do. It doesn't follow the colors that applications use.
 
 Docked keys stand on the bottom edge, and the window you're typing in makes room. Floating
 keys lie over your windows, which keep their size and place. You lift the keys off the edge
-by the strip, and dock them there again ([INPUT.md](INPUT.md) § The strip). They open the
-way you left them. The layout, the gestures and what each key does are the same.
+by the strip, and dock them there again ([INPUT.md](INPUT.md) § The strip). The layout, the
+gestures and what each key does are the same.
+
+**Each display has its own answer.** The keys open there the way you left them there. Until
+you choose:
+
+| Display | The keys open |
+| --- | --- |
+| One you can touch | Docked |
+| One you can't | Floating, at a size for a display on a desk |
+| The sign-in screen | Docked |
+
+KWin ties each touchscreen to one display and doesn't say which, so the keyboard reads KWin's
+touchscreens and follows its rule (`touchscreen.h`). There is one difference. When a tablet's
+own display is off, KWin gives its touch panel to the monitor, and the keyboard doesn't count
+that monitor as one you can touch. KWin also says which display the keys will open on
+(`scripts/keys-seat.js`), so they're drawn right for it from the first frame.
 
 - **They take no room.** No window changes size, and the dock and panels stay.
 - **Without glass,** each key is a pane of the card's color that shows a little of what's
@@ -112,17 +127,15 @@ never moves for them, and they never move under a finger. They step aside in two
 Only Kadunce tells the keyboard where the line is. Without it, or in an application that
 doesn't say where its cursor is, they stay put.
 
-**On a computer without a touchscreen,** the keys are for a mouse:
+**On a computer without any touchscreen,** the keys are for a mouse:
 
-- They float until you dock them, and start at a size for a display on a desk.
 - They have no trackpad mark.
 - They never open by themselves, only from the tray entry or something else that asks for
   them.
 
 The keyboard looks for a touchscreen in udev's record as it starts (`touchscreen.h`). It
 can't ask KWin, which counts any program that may move the pointer as one. For the same
-reason, the keyboard doesn't ask to move the pointer there. At the sign-in screen the keys
-are docked.
+reason, the keyboard doesn't ask to move the pointer there.
 
 **How it's built**
 
@@ -218,8 +231,11 @@ under 16 mm. You can't change it.
 | Surface Go | 16 mm | About half the screen |
 | 10.1-inch tablet, 16:10 | About 15.6 mm, limited by its width | 53% of the screen |
 | A tablet held upright | Less, limited by its width | |
-| A screen that doesn't report its size | | 44% of the screen |
+| A bigger screen, such as a monitor | About 16 mm | 80 mm, as on the 13-inch tablet |
+| A screen that doesn't report its size | | 44% of the screen, up to 352 px |
 
+- The docked card is never bigger than on a 13-inch tablet: 284 by 80 mm, or 1260 by 352 px
+  on a screen that doesn't report its size. It stands in the middle of the bottom edge.
 - The card never grows past the point where 12.5 square keys fill its width.
 - A character key is as wide as it is tall. If 12.5 square keys don't fit, every key
   gets narrower by the same amount.

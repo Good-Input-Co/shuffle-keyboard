@@ -409,14 +409,6 @@ bool KeysSurface::touchless() const
     return none;
 }
 
-bool KeysSurface::floatsFirst() const
-{
-    // The sign-in screen has nothing to float the keys with, so there they
-    // are docked on every computer.
-    static const bool greeter = qEnvironmentVariable("XDG_SESSION_CLASS") == QLatin1String("greeter");
-    return touchless() && !greeter;
-}
-
 void KeysSurface::findSeat()
 {
     auto *application = waylandApplication();

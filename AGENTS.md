@@ -24,8 +24,9 @@ the board linked from `../shuffle/AGENTS.md`.
 ## Rules for every Good Input repository
 
 - Get the maintainer's agreement on behavior and looks before you build. Open an
-  issue with your evidence, limits and alternatives. Don't build a proposal that
-  hasn't been agreed.
+  issue with your evidence, limits and alternatives. For anything people see,
+  include a picture. Don't build a proposal that hasn't been agreed.
+- Change only what was asked for. Report anything else you find.
 - If these pages don't answer a question, ask the maintainer. Don't guess.
 - One person or assistant changes the code in a repository at a time. Anyone
   else only reviews, or works on different files.
@@ -65,8 +66,9 @@ the board linked from `../shuffle/AGENTS.md`.
 - Automated tests can't judge typing accuracy, delay, lost characters, focus or
   comfort. Check those by hand on a touchscreen, with
   `docs/PHYSICAL_ACCEPTANCE.md`.
-- A change that the saved tests fully prove can merge once `tests/verify.sh`
-  passes. The checks by hand cover only what the tests can't.
+- Nothing merges until the maintainer has accepted it on their own PC, even when
+  every test passes. If it can't be seen there, say so, say how you tried it, and
+  wait for a yes.
 
 ## Installing on someone's computer
 

@@ -76,17 +76,25 @@ not put them away; the Hide key does.
 Docked keys stand on the bottom edge, and the window typed into makes room.
 Floating keys lie over the windows, which keep their size and place. The person
 lifts the keys off the edge by the strip and docks them there again
-([`INPUT.md`](INPUT.md) § The strip); how they were left is how they come up
-next. The layout, the gestures and every key's meaning are the same.
+([`INPUT.md`](INPUT.md) § The strip). The layout, the gestures and every key's
+meaning are the same.
 
-On a computer without a touchscreen the keys are for a mouse: they float until
-the person docks them, first at a size for a display on a desk, and have no
-trackpad mark. They never come up by themselves there, only from the tray entry
-or what else asks for them. The touchscreen is looked for in udev's record as
-the Keyboard starts (`touchscreen.h`), since KWin counts any program that may
-move the pointer as one, and the Keyboard does not ask to move it there, or
-every program would be told of a touchscreen. The sign-in screen keeps them
-docked.
+Each display has its own answer. How the keys were left on a display is how they
+come up there next. Until then they are docked on a display that can be touched
+and float on one that cannot, where they are for a mouse and come up first at a
+size for a display on a desk. From the first frame they are drawn as they stand
+on the display they come up on, never as they last stood on another. At the
+sign-in screen they are docked until they are lifted.
+
+KWin ties each touchscreen to one display and tells nobody which, so the
+Keyboard reads its touchscreens and follows its rule (`touchscreen.h`). Which
+display the keys will come up on is KWin's word too (`scripts/keys-seat.js`).
+
+On a computer without any touchscreen the keys have no trackpad mark, and never
+come up by themselves, only from the tray entry or what else asks for them. That
+is looked for in udev's record as the Keyboard starts, since KWin counts any
+program that may move the pointer as a touchscreen, and the Keyboard does not
+ask to move it there, or every program would be told of one.
 
 - They take no room. No window resizes, and the dock and every panel stay.
 - Without glass (§ The card) each floating key is a pane of the card's surface that the work

@@ -42,7 +42,7 @@ drawn at either end as well.
 
 | Input | What happens |
 | --- | --- |
-| Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. The line rises twice to say so, the first three times the keys come up at most, until you do it. |
+| Drag docked keys up by the strip | They come off the edge into your hand and float over the windows. |
 | Drag floating keys by the strip | They go where you take them, as far as the display's edges. |
 | Let floating keys go at the bottom edge | They dock there. While you hold them there, the place they will take is marked. |
 | Drag either corner of floating keys | They grow and shrink, as far as the display has room; the bottom corner across from it stands still until the display's side is reached. Pulled in far enough they change to a phone's layout, and pulled out they change back. |

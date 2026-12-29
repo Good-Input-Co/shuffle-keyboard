@@ -5,11 +5,14 @@
 
 #pragma once
 
+#include "touchscreen.h"
+
 #include <QDBusContext>
 #include <QObject>
 #include <QPointF>
 #include <QRectF>
 #include <QSizeF>
+#include <QStringList>
 #include <qqmlintegration.h>
 
 /**
@@ -40,7 +43,20 @@ class KeysSeat : public QObject, protected QDBusContext
     /// The display Qt says the panel is on, used until KWin has said.
     Q_PROPERTY(QString fallbackOutput READ fallbackOutput WRITE setFallbackOutput NOTIFY fallbackOutputChanged)
 
+    /// The display the keys are on, or would come up on: KWin's own word, or
+    /// Qt's until KWin has said.
+    Q_PROPERTY(QString display READ display NOTIFY seatChanged)
+    Q_PROPERTY(bool displaySaid READ displaySaid NOTIFY seatChanged)
+    /// The displays that can be touched.
+    Q_PROPERTY(QStringList touchDisplays READ touchDisplays NOTIFY touchDisplaysChanged)
+    /// The sign-in screen.
+    Q_PROPERTY(bool greeter READ greeter CONSTANT)
+
+    /// The display the place below is on: the keys' own, always.
     Q_PROPERTY(QString output READ output NOTIFY seatChanged)
+    /// Whether KWin has said where the panel stands on that display, or
+    /// nothing is there to say it.
+    Q_PROPERTY(bool settled READ settled NOTIFY seatChanged)
     Q_PROPERTY(QSizeF size READ size NOTIFY seatChanged)
     Q_PROPERTY(qreal pixelDensity READ pixelDensity NOTIFY seatChanged)
     Q_PROPERTY(QPointF seat READ seat NOTIFY seatChanged)
@@ -57,7 +73,12 @@ public:
     QString fallbackOutput() const;
     void setFallbackOutput(const QString &name);
 
+    QString display() const;
+    bool displaySaid() const;
+    QStringList touchDisplays() const;
+    bool greeter() const;
     QString output() const;
+    bool settled() const;
     QSizeF size() const;
     /// Logical pixels to the millimetre, 0 if the display does not say.
     qreal pixelDensity() const;
@@ -70,11 +91,13 @@ public:
 
 public Q_SLOTS:
     Q_SCRIPTABLE void seated(const QString &told);
+    Q_SCRIPTABLE void displayed(const QString &name);
 
 Q_SIGNALS:
     void wantedChanged();
     void fallbackOutputChanged();
     void seatChanged();
+    void touchDisplaysChanged();
     /// The line the text cursor is on, on the display the keys are on.
     void typingLine(const QRectF &line);
     void workScrolled();
@@ -82,8 +105,13 @@ Q_SIGNALS:
 private Q_SLOTS:
     void onTypingLine(const QString &output, double x, double y, double width, double height);
     void onWorkScrolled();
+    void askTouchscreens();
 
 private:
+    void hearTouchscreens(const QList<Touchscreen> &touchscreens);
+    void findTouchDisplays();
+    /// Whether what KWin said of the panel is of the keys' display.
+    bool seatKnown() const;
     void startScript();
     void stopScript();
     bool fromCompositor() const;
@@ -92,6 +120,13 @@ private:
     bool m_scriptAsked = false;
     QString m_scriptName;
     QString m_fallbackOutput;
+    QString m_display;
+    /// A display KWin named before Qt knew it.
+    QString m_earlyDisplay;
+    bool m_scriptRuns = false;
+    QList<Touchscreen> m_touchscreens;
+    int m_touchAsked = 0;
+    QStringList m_touchDisplays;
     QString m_output;
     QSizeF m_size;
     QPointF m_seat;

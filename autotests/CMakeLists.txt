@@ -61,8 +61,17 @@ if(DBUS_RUN_SESSION)
     target_include_directories(precisioncontrollertest PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(precisioncontrollertest PRIVATE KF6::ConfigCore Qt::DBus Qt::Qml Qt::Test)
     add_test(NAME precisioncontroller COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:precisioncontrollertest>)
+
+    # The keys' display and place against a stand-in for KWin.
+    qt_add_executable(keysseattest keysseattest.cpp ${CMAKE_SOURCE_DIR}/src/keysseat.cpp)
+    target_include_directories(keysseattest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(keysseattest PRIVATE SHUFFLE_KEYBOARD_SEAT_SCRIPT="${CMAKE_SOURCE_DIR}/src/scripts/keys-seat.js")
+    target_link_libraries(keysseattest PRIVATE Qt::DBus Qt::Gui Qt::Qml Qt::Test)
+    add_test(NAME keysseat COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:keysseattest>)
+    set_tests_properties(keysseat PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/displays.json")
 else()
-    message(STATUS "dbus-run-session is unavailable; skipping the bottom surface coordinator and precision controller tests")
+    message(STATUS "dbus-run-session is unavailable; skipping the bottom surface coordinator, precision controller and seat tests")
 endif()
 
 qt_add_executable(shuffle-geometry-target geometrytarget.cpp)

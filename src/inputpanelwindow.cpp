@@ -72,6 +72,21 @@ int InputPanelWindow::standingWidth() const
     return m_standingWidth;
 }
 
+QString InputPanelWindow::standingDisplay() const
+{
+    return m_standingDisplay;
+}
+
+void InputPanelWindow::setStandingDisplay(const QString &name)
+{
+    if (m_standingDisplay == name) {
+        return;
+    }
+    m_standingDisplay = name;
+    displaysChanged();
+    Q_EMIT standingDisplayChanged();
+}
+
 void InputPanelWindow::setStandingWidth(int width)
 {
     if (width <= 0 || width == m_standingWidth) {
@@ -85,6 +100,13 @@ void InputPanelWindow::displaysChanged()
 {
     int narrowest = 0;
     const auto screens = QGuiApplication::screens();
+    for (const QScreen *one : screens) {
+        if (!m_standingDisplay.isEmpty() && one->name() == m_standingDisplay) {
+            m_standingSettle.stop();
+            setStandingWidth(one->size().width());
+            return;
+        }
+    }
     for (const QScreen *one : screens) {
         const int width = one->size().width();
         if (width > 0 && (narrowest == 0 || width < narrowest)) {

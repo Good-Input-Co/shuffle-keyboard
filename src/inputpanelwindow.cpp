@@ -22,10 +22,25 @@
 #include <QTimer>
 #include <qnamespace.h>
 
+#include <utility>
+
 InputPanelWindow::InputPanelWindow(QWindow *parent)
     : QQuickWindow{parent}
 {
     setFlag(Qt::FramelessWindowHint);
+
+    // This thread stands still while a frame takes what it is to draw, and the
+    // frame before has been handed over.
+    connect(
+        this,
+        &QQuickWindow::afterSynchronizing,
+        this,
+        [this] {
+            if (std::exchange(m_regionWaits, false)) {
+                setMask(QRegion(m_interactiveRegion));
+            }
+        },
+        Qt::DirectConnection);
 
     // Long enough for the compositor to have placed the narrowed window again
     // and said which displays it no longer lies on.
@@ -123,8 +138,17 @@ void InputPanelWindow::setInteractiveRegion(QRect interactiveRegion)
     m_interactiveRegion = interactiveRegion;
     Q_EMIT interactiveRegionChanged();
 
-    // Set only a part of the window to be interactive
-    setMask(QRegion(m_interactiveRegion));
+    // Set only a part of the window to be interactive. The region goes with the
+    // frame it belongs to: set at once, it would leave with the frame still
+    // being drawn, and whatever the compositor lays under the keys by it would
+    // run a frame ahead of them.
+    if (isExposed()) {
+        m_regionWaits = true;
+        update();
+    } else {
+        m_regionWaits = false;
+        setMask(QRegion(m_interactiveRegion));
+    }
 }
 
 void InputPanelWindow::showSettings()

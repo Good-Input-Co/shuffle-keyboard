@@ -43,5 +43,25 @@
             <max>1500</max>
             <default>600</default>
         </entry>
+        <entry key="floatingKeys" type="bool">
+            <label>Whether the keys float over the apps instead of standing on the bottom edge.</label>
+            <default>false</default>
+        </entry>
+        <entry key="standingChosen" type="bool">
+            <label>Whether the person chose between floating and docked keys. Until then they float where there is no touchscreen.</label>
+            <default>false</default>
+        </entry>
+        <entry key="floatingPlaces" type="String">
+            <label>Where floating keys were left on each display, and how big, as JSON.</label>
+            <default></default>
+        </entry>
+        <entry key="keycaps" type="String">
+            <label>How floating keys on glass are drawn: black (glass), clear or solid</label>
+            <default>black</default>
+        </entry>
+        <entry key="nearMissesCaught" type="bool">
+            <label>Whether a tap between two letters takes the likelier one.</label>
+            <default>true</default>
+        </entry>
     </group>
 </kcfg>

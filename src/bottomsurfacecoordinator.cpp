@@ -266,6 +266,35 @@ bool BottomSurfaceCoordinator::besideDock() const
     return m_besideDock;
 }
 
+bool BottomSurfaceCoordinator::keysFloat() const
+{
+    return m_keysFloat;
+}
+
+void BottomSurfaceCoordinator::setKeysFloat(bool floating)
+{
+    if (floating == m_keysFloat) {
+        return;
+    }
+    m_keysFloat = floating;
+    Q_EMIT keysFloatChanged();
+    if (!m_keyboardVisible) {
+        return;
+    }
+    // Lifted off the edge while they are up, they hand it back, and take it
+    // again as they dock.
+    if (floating) {
+        restoreBottomPanels();
+    } else {
+        yieldBottomPanels();
+    }
+}
+
+bool BottomSurfaceCoordinator::clearOfDock() const
+{
+    return m_besideDock || m_keysFloat;
+}
+
 void BottomSurfaceCoordinator::followBesideDock()
 {
     // Only two displays both named, and different, are beside one another: a
@@ -276,7 +305,7 @@ void BottomSurfaceCoordinator::followBesideDock()
     }
     m_besideDock = beside;
     Q_EMIT besideDockChanged();
-    if (!m_keyboardVisible) {
+    if (!m_keyboardVisible || m_keysFloat) {
         return;
     }
     // Keys already up that the compositor moves to the display beside the
@@ -520,8 +549,8 @@ void BottomSurfaceCoordinator::yieldBottomPanels()
     if (m_surfaceAsked || m_panelState != PanelState::Untouched) {
         return;
     }
-    // Keys on the display beside the dock leave it where it is.
-    if (m_besideDock) {
+    // Keys on the display beside the dock, or floating, leave it where it is.
+    if (clearOfDock()) {
         return;
     }
     askSurface();

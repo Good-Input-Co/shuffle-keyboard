@@ -7,6 +7,7 @@ closes, and how it works with KWin, Kadunce and the desktop's panels.
 
 - [What we add, and what Qt and KWin do](#what-we-add-and-what-qt-and-kwin-do)
 - [How it looks](#how-it-looks)
+- [Floating keys](#floating-keys)
 - [Layout](#layout)
 - [Height](#height)
 - [Editing](#editing)
@@ -42,28 +43,36 @@ The keyboard follows [Itasca](https://github.com/Good-Input-Co/kadunce/blob/main
 the visual language all the parts share. Color, type, space, shape, depth and
 motion come from there.
 
-The keys sit on a card at the bottom of the screen, over the window above it.
+The keys sit on a card at the bottom of the screen, over the window above it. They can
+also float ([below](#floating-keys)). They look the same either way.
 
 | Part | Value |
 | --- | --- |
-| Card | `#141414` with a hairline border |
-| Labels | Ghost White, `#F8F8FF` |
+| Card, with Kadunce | A pane of glass with a hairline border |
+| Card, without Kadunce or at the sign-in screen | `#141414` with a hairline border, or the light Plasma style's own color (below) |
+| Keys | Black keycaps, in the proportions of the one in inputOS's mark. Go is the same cap in white |
+| Labels | Ghost White, `#F8F8FF`, on any glass and any Plasma style |
 | Corners | 10 px, at the top of the card only |
 | Space at the sides | 10 px left and right, the same as Kadunce's default gap |
 | Space at the bottom | None. A gap there would only cost key height |
-| Clear strip above the keys | 26 px. It's empty and ignores touches |
+| Strip above the keys | 26 px, with a short line you lift the keys by |
 
-- The card is one dark color with gray hairlines and no accent color.
-- Keys have hairline outlines and open spacing. A key that is on (Shift, Caps Lock,
-  Ctrl or Alt) is filled.
-- Don't make keys look like physical ones, and don't add heavy outlines, toolbars
-  that are always there, or a handle. The Hide key closes the keys.
-- The clear strip is kept for word suggestions, which don't exist yet.
+- **The glass** shows what's behind it, softened, with its colors kept and its brightness
+  held so that the labels read. It's dark over dark work and light over light work. Docked
+  keys keep the tone they had while they rise or close.
+- **A key moves like a real one.** It sinks as you touch it and springs back when you let
+  go, even on the quickest tap. Shift, Ctrl or Alt waiting for the next key stays down with
+  its line lit. One that is locked on also has a light.
+- **Other keycaps.** `keycaps` in the settings file can also be `clear` or `solid`. Without
+  glass, docked keys are solid unless you choose `clear`.
+- There is no accent color. Don't add toolbars that are always there.
+- The line in the strip doesn't close the keys. The Hide key does.
+- The strip is also kept for word suggestions, which don't exist yet.
 
 ### Light and dark
 
-The keyboard follows the Plasma style, as the desktop's panels do. It doesn't
-follow the colors that applications use.
+With Kadunce, the glass decides (above). Without it, the card follows the Plasma style, as
+the desktop's panels do. It doesn't follow the colors that applications use.
 
 - It uses the dark colors above unless the Plasma style is light and its text reads
   clearly on it, at 4.5:1 or better (WCAG AA).
@@ -73,6 +82,58 @@ follow the colors that applications use.
 - The accents pop-up uses the style's view color if the labels read on it, or the
   card's color if they don't.
 - At the sign-in screen the keys are always dark.
+
+## Floating keys
+
+Docked keys stand on the bottom edge, and the window you're typing in makes room. Floating
+keys lie over your windows, which keep their size and place. You lift the keys off the edge
+by the strip, and dock them there again ([INPUT.md](INPUT.md) § The strip). They open the
+way you left them. The layout, the gestures and what each key does are the same.
+
+- **They take no room.** No window changes size, and the dock and panels stay.
+- **Without glass,** each key is a pane of the card's color that shows a little of what's
+  behind it. The card between them is fainter.
+- **While you scroll what's under them,** only the keys' outlines show.
+- **You choose the size,** from keys of 11 mm up to the full width of the display, or to keys
+  of 21 mm if that is smaller.
+- **Made smaller still,** they change to a phone's layout, ten keys across, so no key gets
+  too small to hit. Esc, Tab, Ctrl and Alt are behind `123` there. After you tap Ctrl or Alt,
+  the letters come back, and the key shows where `123` was until you tap a letter.
+- **Each display remembers** their place and size, also when its scale changes. They never
+  leave the display.
+
+**They stay where you put them,** even if the line you're typing goes under them. The window
+never moves for them, and they never move under a finger. They step aside in two cases:
+
+- As they open, if they would cover the field and you haven't touched them yet. The next time
+  they open, they're back in their place.
+- Whenever the line needs it, if you've never placed them on that display (`StepAside.qml`).
+
+Only Kadunce tells the keyboard where the line is. Without it, or in an application that
+doesn't say where its cursor is, they stay put.
+
+**On a computer without a touchscreen,** the keys are for a mouse:
+
+- They float until you dock them, and start at a size for a display on a desk.
+- They have no trackpad mark.
+- They never open by themselves, only from the tray entry or something else that asks for
+  them.
+
+The keyboard looks for a touchscreen in udev's record as it starts (`touchscreen.h`). It
+can't ask KWin, which counts any program that may move the pointer as one. For the same
+reason, the keyboard doesn't ask to move the pointer there. At the sign-in screen the keys
+are docked.
+
+**How it's built**
+
+- `FloatingLook.qml` has every size, strength, distance and time they're drawn and moved by.
+  `FloatingPlace.qml` has the sums that place them.
+- KWin puts a keyboard's panel at the bottom center and nowhere else. So the panel of
+  floating keys is a speck that takes no touch, and the keys are drawn on a surface attached
+  to it (`KeysSurface`).
+- KWin doesn't tell programs where it put a panel. A KWin script that the keyboard loads
+  (`scripts/keys-seat.js`) says it on the session bus (`KeysSeat`). It reads and moves nothing
+  else, and the keyboard listens only to KWin.
 
 ## Layout
 
@@ -180,6 +241,20 @@ cursor, drag left from Delete to remove text, or tap Ctrl, Alt or Shift before
 another key. [INPUT.md](INPUT.md) § Keys, § Caret trackpad and § Delete give the
 details.
 
+Typing also has some habits from a phone: a capital at the start of a sentence, two spaces
+for a period, sliding to the right key, and the letters coming back after a symbol. They
+depend on what the application says about its text field. None of them changes a word you've
+already typed.
+
+- **A tap between two keys** types the likelier letter. A table of how English letters follow
+  one another (`src/nextletter/make.py`) decides, and it's fixed when the keyboard is built.
+  Only the last two letters are looked at.
+- **The number on Delete** is what is marked, if the application says what stands before the
+  cursor (`src/qml/DeleteMarks.qml`). For that, the text before the cursor is kept in memory
+  while you write in the field (`src/qml/TextBefore.qml`), and never where a password may be
+  asked for.
+- **Nothing you type is learned, stored or sent.**
+
 These keys reach only the application you're typing in. Desktop shortcuts such as
 Alt+Tab don't work from them.
 
@@ -190,7 +265,7 @@ into a trackpad for the pointer. The program and [INPUT.md](INPUT.md) call it th
 precision surface; § Precision surface there lists what each touch does.
 
 - The keys dim and don't type. They stay up, whatever the pointer does.
-- The trackpad covers the keyboard, below the clear strip.
+- The trackpad covers the keyboard, below the strip.
 - The mark lights up and still works. So does Hide, which isn't dimmed.
 - Tapping the mark again goes back to typing.
 - Hide, the tray entry, or Kadunce closing the keys also ends trackpad mode. The keys
@@ -265,7 +340,13 @@ keys. They use the D-Bus interface `co.goodinput.Kadunce`:
 | --- | --- | --- |
 | `keyboardHeading` | The keyboard | Before the keys move, and when you tap Hide. It says where the keys will stop and when. Kadunce moves the window with them and resizes it once, at the end |
 | `raiseKeyboard` | The keyboard | When you ask for the keys, from the tray entry or trackpad mode. Kadunce keeps the keys closed when nobody asked for them, so this tells it that you did |
+| `keysGlass` | The keyboard | When the card's shape changes. Kadunce draws the glass, because only the compositor can see what's behind the keys, and answers whether it's drawn |
+| `keysGlassTone`, `keysGlassHere` | Kadunce | When the glass turns light or dark, and when Kadunce starts or stops |
+| `typingLineMoved`, `workScrolled` | Kadunce | For floating keys: where the line you're typing is, and that you're scrolling what's under them |
 | `keysSentAway` | Kadunce | When the window you typed in was put away or closed, and the next one didn't ask for the keys. The keyboard closes them as Hide does, and the dock returns after them |
+
+While docked keys rise or close, the glass follows the top of their input region, which is
+sent with the frame it belongs to.
 
 Without Kadunce, the keyboard asks KWin for the keys directly.
 
@@ -305,6 +386,8 @@ Other cases:
 
 - **The keys are on another display.** The dock stays where it is, and the keys don't
   wait for it.
+- **The keys float.** The dock stays. The keyboard gives the space back as you lift the
+  keys, and asks for it again as they dock.
 - **The dock refuses or is slow to answer.** The keyboard leaves every panel alone.
 - **There is no Bottom Surface.** Plasma's bottom panels are set to autohide while the
   keys are up. They get their own setting back as soon as the keys have gone.
@@ -339,5 +422,5 @@ dock's space. The dock's side is in the `shuffle` repository, in
 
 One of these can come from software the system already has, if typing stays reliable.
 
-There is room for two of them: word suggestions would go in the clear strip above the
+There is room for two of them: word suggestions would go in the strip above the
 keys, and dictation would take the Emoji key's place, with the emoji behind it.

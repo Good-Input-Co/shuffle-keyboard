@@ -78,4 +78,5 @@ private:
     QMetaObject::Connection m_standingScreen;
     QRect m_interactiveRegion;
     bool m_refreshPending = false;
+    bool m_regionWaits = false;
 };

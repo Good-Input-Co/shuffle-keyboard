@@ -33,6 +33,7 @@ Item {
         when: windowShown
 
         function init() {
+            field.phone = false;
             field.activeLayer = "letters";
             field.shiftActive = false;
             field.capsActive = false;
@@ -43,7 +44,17 @@ Item {
             field.lastControlTap = 0;
             field.lastAltTap = 0;
             field.terminal = false;
-            field.markCount = 0;
+            field.silent = false;
+            field.unsure = false;
+            field.wordAt = 0;
+            field.prose = false;
+            field.shiftOffered = false;
+            field.reach = 0;
+            field.catchesMisses = false;
+            field.typed = "";
+            field.typedAt = 0;
+            field.lastSpace = 0;
+            field.marks.end();
             field.lastShiftTap = 0;
             sent.clear();
             hidden.clear();
@@ -131,20 +142,279 @@ Item {
         function test_overlapping_thumbs_keep_their_order() {
             const a = centre(find("char", "a")), s = centre(find("char", "s"));
             touchEvent(field).press(0, field, a.x, a.y).commit();
-            touchEvent(field).stationary(0).press(1, field, s.x, s.y).commit();
+            touchEvent(field).move(0, field, a.x, a.y).press(1, field, s.x, s.y).commit();
             compare(texts(), ["a"]);
-            touchEvent(field).release(0, field, a.x, a.y).stationary(1).commit();
+            touchEvent(field).release(0, field, a.x, a.y).move(1, field, s.x, s.y).commit();
             compare(texts(), ["a"]);
             touchEvent(field).release(1, field, s.x, s.y).commit();
             compare(texts(), ["a", "s"]);
         }
 
         function test_slide_off_types_nothing() {
-            const q = centre(find("char", "q"));
+            // Off the characters: Delete is not one, and above there is nothing.
+            const q = centre(find("char", "q")), del = centre(find("delete"));
             touchEvent(field).press(0, field, q.x, q.y).commit();
-            touchEvent(field).move(0, field, q.x + 300, q.y).commit();
-            touchEvent(field).release(0, field, q.x + 300, q.y).commit();
+            touchEvent(field).move(0, field, del.x, del.y).commit();
+            touchEvent(field).release(0, field, del.x, del.y).commit();
             compare(sent.count, 0);
+            touchEvent(field).press(0, field, q.x, q.y).commit();
+            touchEvent(field).move(0, field, q.x, q.y - 120).commit();
+            touchEvent(field).release(0, field, q.x, q.y - 120).commit();
+            compare(sent.count, 0);
+        }
+
+        function typed() {
+            let out = "";
+            for (let i = 0; i < sent.count; ++i) out += sent.signalArguments[i][0] === Qt.Key_Backspace ? "<" : sent.signalArguments[i][1];
+            return out;
+        }
+        function test_sliding_takes_the_key_it_comes_to() {
+            const from = centre(find("char", "g")), to = centre(find("char", "h"));
+            const touch = touchEvent(field);
+            touch.press(1, field, from.x, from.y).commit();
+            touch.move(1, field, to.x, to.y).commit();
+            touch.release(1, field, to.x, to.y).commit();
+            compare(typed(), "h");
+            // A flick down starts on the key it lands on, and nowhere else.
+            touch.press(1, field, from.x, from.y).commit();
+            touch.move(1, field, to.x, to.y).commit();
+            touch.move(1, field, to.x, to.y + 48).commit();
+            touch.release(1, field, to.x, to.y + 48).commit();
+            compare(typed(), "hh");
+        }
+        function test_sliding_from_shift_and_123() {
+            const touch = touchEvent(field);
+            const shift = centre(find("shift")), z = centre(find("char", "z"));
+            touch.press(1, field, shift.x, shift.y).commit();
+            touch.move(1, field, z.x, z.y).commit();
+            touch.release(1, field, z.x, z.y).commit();
+            compare(typed(), "Z");
+            verify(!field.shiftActive);
+            const num = centre(find("num")), q = centre(find("char", "q"));
+            touch.press(1, field, num.x, num.y).commit();
+            touch.move(1, field, q.x, q.y).commit();
+            tryCompare(field, "activeLayer", "symbols");
+            touch.release(1, field, q.x, q.y).commit();
+            compare(typed(), "Z1");
+            compare(field.activeLayer, "letters");
+        }
+        function test_held_shift_and_123_are_for_other_fingers() {
+            const touch = touchEvent(field);
+            const shift = centre(find("shift")), p = centre(find("char", "p")), o = centre(find("char", "o"));
+            let held = shift;
+            touch.press(1, field, shift.x, shift.y).commit();
+            touch.move(1, field, held.x, held.y).press(2, field, p.x, p.y).commit();
+            touch.move(1, field, held.x, held.y).release(2, field, p.x, p.y).commit();
+            touch.move(1, field, held.x, held.y).press(2, field, o.x, o.y).commit();
+            touch.release(1, field, shift.x, shift.y).move(2, field, o.x, o.y).commit();
+            touch.release(2, field, o.x, o.y).commit();
+            compare(typed(), "PO");
+            verify(!field.shiftActive);
+            const num = centre(find("num"));
+            held = num;
+            touch.press(1, field, num.x, num.y).commit();
+            touch.move(1, field, held.x, held.y).press(2, field, p.x, p.y).commit();
+            touch.move(1, field, held.x, held.y).release(2, field, p.x, p.y).commit();
+            compare(field.activeLayer, "symbols");
+            touch.release(1, field, num.x, num.y).commit();
+            compare(typed(), "PO0");
+            compare(field.activeLayer, "letters");
+        }
+        function test_held_ctrl_is_a_chord() {
+            const touch = touchEvent(field);
+            const ctrl = centre(find("ctrl")), c = centre(find("char", "c"));
+            touch.press(1, field, ctrl.x, ctrl.y).commit();
+            touch.move(1, field, ctrl.x, ctrl.y).press(2, field, c.x, c.y).commit();
+            touch.move(1, field, ctrl.x, ctrl.y).release(2, field, c.x, c.y).commit();
+            compare(sent.signalArguments[0][2], Qt.ControlModifier);
+            verify(field.controlActive);
+            touch.release(1, field, ctrl.x, ctrl.y).commit();
+            verify(!field.controlActive);
+        }
+        function test_two_spaces_make_a_full_stop() {
+            const space = Qt.point(find("space").x + 60, centre(find("space")).y);
+            function tapSpace() {
+                const touch = touchEvent(field);
+                touch.press(1, field, space.x, space.y).commit();
+                touch.release(1, field, space.x, space.y).commit();
+            }
+            let ended = 0;
+            field.prose = true;
+            field.endSentence = () => { ended += 1; return true; };
+            tap(find("char", "a")); tapSpace(); tapSpace();
+            compare(typed(), "a ");
+            compare(ended, 1);
+            tapSpace(); tapSpace();
+            compare(typed(), "a   ");
+            compare(ended, 1);
+            // An application that does not share its text gets both spaces.
+            sent.clear();
+            field.endSentence = () => false;
+            tap(find("char", "a")); tapSpace(); tapSpace();
+            compare(typed(), "a  ");
+            sent.clear();
+            field.prose = false;
+            tap(find("char", "a")); tapSpace(); tapSpace();
+            compare(typed(), "a  ");
+            compare(field.typed, "");
+        }
+        // A tap this far across from a letter's middle, in keys.
+        function tapOff(letter, across) {
+            const at = centre(find("char", letter));
+            const touch = touchEvent(field);
+            const x = at.x + across * field.unitPitch;
+            touch.press(1, field, x, at.y).commit();
+            touch.release(1, field, x, at.y).commit();
+        }
+        function test_a_near_miss_takes_the_likelier_letter_data() {
+            return [
+                { tag: "thats, not thsts", before: "th", under: "s", across: -0.42, want: "a" },
+                { tag: "quit, not qyit", before: "q", under: "y", across: 0.45, want: "u" },
+                { tag: "the middle is sure", before: "th", under: "s", across: -0.35, want: "s" },
+                { tag: "the likelier one stays", before: "th", under: "a", across: 0.45, want: "a" },
+                { tag: "nothing known, nothing moved", before: "", under: "s", across: -0.42, want: "s" },
+            ];
+        }
+        function test_a_near_miss_takes_the_likelier_letter(data) {
+            field.prose = true;
+            field.catchesMisses = true;
+            field.typed = data.before;
+            tapOff(data.under, data.across);
+            compare(typed(), data.want);
+        }
+        function test_near_misses_stay_where_no_sentence_is_written() {
+            field.catchesMisses = true;
+            field.prose = false;
+            tap(find("char", "t")); tap(find("char", "h"));
+            tapOff("s", -0.42);
+            compare(typed(), "ths");
+            field.prose = true;
+            field.catchesMisses = false;
+            field.typed = "th";
+            sent.clear();
+            tapOff("s", -0.42);
+            compare(typed(), "s");
+        }
+        function test_a_flick_is_for_the_key_flicked() {
+            field.prose = true;
+            field.catchesMisses = true;
+            field.typed = "th";
+            const at = centre(find("char", "s"));
+            const x = at.x - 0.42 * field.unitPitch;
+            const touch = touchEvent(field);
+            touch.press(1, field, x, at.y).commit();
+            for (let step = 1; step <= 6; ++step) touch.move(1, field, x, at.y + field.flickDistance * step / 5).commit();
+            touch.release(1, field, x, at.y + field.flickDistance * 1.2).commit();
+            compare(typed(), "@");
+        }
+        function test_nothing_of_a_password_is_kept() {
+            field.prose = true;
+            tap(find("char", "a"));
+            compare(field.typed, "a");
+            field.prose = false;
+            compare(field.typed, "");
+            tap(find("char", "b"));
+            compare(field.typed, "");
+        }
+        function test_letters_return_after_a_symbol_and_a_space() {
+            const space = Qt.point(find("space").x + 60, centre(find("space")).y);
+            field.prose = true;
+            field.activeLayer = "symbols";
+            tap(find("char", "1"));
+            compare(field.activeLayer, "symbols");
+            const touch = touchEvent(field);
+            touch.press(1, field, space.x, space.y).commit();
+            touch.release(1, field, space.x, space.y).commit();
+            compare(field.activeLayer, "letters");
+        }
+        function test_a_sentence_begins_data() {
+            return [
+                { tag: "empty", text: "", begins: true }, { tag: "word", text: "Hello ", begins: false },
+                { tag: "stop", text: "Hello. ", begins: true }, { tag: "no space", text: "goodinput.", begins: false },
+                { tag: "quoted", text: "\"Really?\" ", begins: true }, { tag: "line", text: "Hello\n", begins: true },
+                { tag: "comma", text: "Hello, ", begins: false }
+            ];
+        }
+        function test_a_sentence_begins(data) { compare(field.beginsSentence(data.text), data.begins); }
+        function test_an_application_may_be_a_letter_behind_data() {
+            return [
+                { tag: "caught up", shared: "Yes. ", typed: ". ", text: "Yes. " },
+                { tag: "a space behind", shared: "Yes.", typed: ". ", text: "Yes. " },
+                { tag: "a letter behind", shared: "Yes. ", typed: " t", text: "Yes. t" },
+                { tag: "a hard space", shared: "Yes.\u00a0", typed: ". ", text: "Yes.\u00a0" },
+                { tag: "the first letter", shared: "", typed: "t", text: "" }
+            ];
+        }
+        function test_an_application_may_be_a_letter_behind(data) {
+            field.typed = data.typed;
+            field.typedAt = Date.now();
+            compare(field.asTyped(data.shared), data.text);
+            // Long after, the cursor may be anywhere.
+            field.typedAt = Date.now() - 1000;
+            compare(field.asTyped(data.shared), data.shared);
+        }
+        // An emptied message box in Firefox is told of after its first letter.
+        function test_no_sentence_begins_right_behind_a_letter() {
+            field.unsure = true;
+            tapChar("t");
+            compare(field.typed, "");
+            verify(field.inWord());
+            tap(find("space"));
+            verify(!field.inWord());
+            tapChar("t");
+            tap(find("enter"));
+            verify(!field.inWord());
+            tapChar("t");
+            field.wordAt -= 1000;
+            // Long after, the cursor may be anywhere.
+            verify(!field.inWord());
+        }
+        // Firefox says a box that asks for capitals is empty once more after its
+        // first letter.
+        function test_an_empty_field_begins_a_sentence_once() {
+            verify(field.mayBegin("", true, null));
+            verify(!field.mayBegin("", false, null));
+            tapChar("t");
+            verify(!field.mayBegin("", true, "t"));
+            verify(!field.mayBegin("", true, null));
+            verify(!field.mayBegin("\n", true, "\nt"));
+            // Emptied by the application, as a message is sent.
+            verify(field.mayBegin("", true, ""));
+            field.wordAt -= 1000;
+            verify(field.mayBegin("", true, null));
+        }
+        function test_an_offered_capital_is_for_letters_alone() {
+            field.offerCapital(true);
+            verify(field.shiftActive);
+            tap(find("char", "a"));
+            compare(typed(), "A");
+            verify(!field.shiftActive);
+            field.offerCapital(true);
+            tap(find("char", "/"));
+            compare(typed(), "A/");
+            field.offerCapital(true);
+            tap(find("enter"));
+            compare(sent.signalArguments[2][2], Qt.NoModifier);
+            // Tapped off it stays off, and a Shift asked for is left alone.
+            field.offerCapital(true);
+            field.lastShiftTap = 0;
+            tap(find("shift"));
+            verify(!field.shiftActive);
+            field.lastShiftTap = 0;
+            tap(find("shift"));
+            field.offerCapital(false);
+            verify(field.shiftActive);
+        }
+        function test_a_touch_past_the_side_finds_its_key() {
+            const key = find("num"), del = find("delete");
+            field.reach = 8;
+            const touch = touchEvent(field);
+            touch.press(1, field, del.x + del.w + 6, del.y + 20).commit();
+            touch.release(1, field, del.x + del.w + 6, del.y + 20).commit();
+            compare(typed(), "<");
+            touch.press(1, field, -6, key.y + 20).commit();
+            touch.release(1, field, -6, key.y + 20).commit();
+            compare(field.activeLayer, "symbols");
         }
 
         function test_shift_capitalises_and_lets_go() {
@@ -333,6 +603,68 @@ Item {
             compare(field.activeLayer, "letters");
         }
 
+        // ---- A phone's layout ----
+
+        function test_a_phones_layout() {
+            field.phone = true;
+            const row = r => field.keys.filter(k => k.row === r).map(k => k.kind === "char" ? k.ch : k.kind).join(" ");
+            compare(row(0), "q w e r t y u i o p");
+            compare(row(1), "a s d f g h j k l");
+            compare(row(2), "shift z x c v b n m delete");
+            compare(row(3), "num dot space . enter hide");
+            for (const layer of ["letters", "symbols"]) {
+                field.activeLayer = layer;
+                for (const key of field.keys)
+                    verify(key.x >= 0 && key.x + key.w <= field.implicitWidth + 0.01, layer + " " + key.id);
+            }
+            field.activeLayer = "letters";
+            tapChar("h");
+            tapChar(".");
+            flickDown(find("char", "q"));
+            flickDown(find("char", "."));
+            compare(texts(), ["h", ".", "1", ","]);
+        }
+        // Every mark the full layout types, the phone's does as well.
+        function test_a_phone_types_every_mark() {
+            const marks = () => {
+                const all = new Set();
+                for (const layer of ["letters", "symbols"]) {
+                    field.activeLayer = layer;
+                    for (const key of field.keys) {
+                        if (key.kind !== "char") continue;
+                        all.add(key.ch);
+                        if (field.flickOf(key) !== "") all.add(field.flickOf(key));
+                    }
+                }
+                return all;
+            };
+            const full = marks();
+            field.phone = true;
+            const phone = marks();
+            for (const mark of full) verify(phone.has(mark), mark);
+        }
+        function test_a_phones_ctrl_waits_for_a_letter() {
+            field.phone = true;
+            tap(find("num"));
+            compare(field.labelFor(find("num")), "ABC");
+            tap(find("ctrl"));
+            compare(field.activeLayer, "letters");
+            compare(field.labelFor(find("num")), "Ctrl");
+            tapChar("c");
+            compare(sent.signalArguments[0][2], Qt.ControlModifier);
+            compare(field.labelFor(find("num")), "123");
+            tap(find("num"));
+            tap(find("alt"));
+            tap(find("num"));
+            compare(field.altActive, false);
+            compare(field.activeLayer, "letters");
+            tap(find("num"));
+            tap(find("space"));
+            tap(find("esc"));
+            compare(sent.signalArguments[sent.count - 1][0], Qt.Key_Escape);
+            compare(sent.signalArguments[sent.count - 2][1], " ");
+        }
+
         function test_symbols_flick_to_their_ansi_shift() {
             tap(find("num"));
             const marks = { "-": "_", "=": "+", "[": "{", "]": "}", "\\": "|", ";": ":", "'": "\"", "`": "~", "/": "?" };
@@ -438,6 +770,23 @@ Item {
             verify(field.accentPopup === null);
         }
 
+        // Floating keys at the top of the display have no room above them.
+        function test_accents_open_below_where_there_is_no_room() {
+            field.ceiling = 0;
+            const e = find("char", "e");
+            const c = centre(e);
+            touchEvent(field).press(0, field, c.x, c.y).commit();
+            tryVerify(() => field.accentPopup !== null, 1500);
+            const p = field.accentPopup;
+            verify(p.y >= e.y + e.h);
+            const second = p.x + p.pad + p.cellWidth * 1.5;
+            const over = p.y + p.pad + p.cellHeight / 2;
+            touchEvent(field).move(0, field, second, over).commit();
+            touchEvent(field).release(0, field, second, over).commit();
+            field.ceiling = -Infinity;
+            compare(texts(), ["é"]);
+        }
+
         function test_lifting_off_the_accents_types_nothing() {
             const c = centre(find("char", "a"));
             touchEvent(field).press(0, field, c.x, c.y).commit();
@@ -516,6 +865,17 @@ Item {
             compare(sent.count, 0);
         }
 
+        function test_no_trackpad_mark_where_there_is_no_touchscreen() {
+            verify(field.markRect.width > 0);
+            field.trackpad = false;
+            compare(field.markRect.width, 0);
+            const space = find("space");
+            touchEvent(field).press(0, field, space.x + space.w - 6, space.y + space.h / 2).commit();
+            touchEvent(field).release(0, field, space.x + space.w - 6, space.y + space.h / 2).commit();
+            compare(texts(), [" "]);
+            field.trackpad = true;
+        }
+
         // ---- Delete ----
 
         function dragDelete(steps, back) {
@@ -529,7 +889,12 @@ Item {
                 for (let x = to; x <= end; x += 10) touchEvent(field).move(0, field, x, del.y).commit();
             }
             wait(260);
+            // Whatever the application shows, the key says how many.
+            compare(field.labelFor(find("delete")), String(steps - (back || 0)));
+            compare(field.glyphFor(find("delete")), "");
             touchEvent(field).release(0, field, end, del.y).commit();
+            compare(field.labelFor(find("delete")), "");
+            compare(field.glyphFor(find("delete")), "delete");
         }
 
         function test_delete_scrub_selects_then_deletes() {
@@ -549,6 +914,35 @@ Item {
             const ks = keysSent();
             compare(ks.length, 4);
             verify(ks.every(k => k[0] === Qt.Key_Backspace && k[1] === 0));
+        }
+
+        function test_delete_sends_only_backspaces_where_no_text_is_shared() {
+            field.silent = true;
+            dragDelete(4);
+            compare(keysSent(), [1, 2, 3, 4].map(() => [Qt.Key_Backspace, 0]));
+            sent.clear();
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            touchEvent(field).move(0, field, del.x - field.wordFlick * 1.5, del.y).commit();
+            touchEvent(field).release(0, field, del.x - field.wordFlick * 1.5, del.y).commit();
+            compare(keysSent(), [[Qt.Key_Backspace, 0]]);
+        }
+        function test_marks_stay_marks_once_begun() {
+            // Marked back to the start, the text before the cursor is gone.
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            touchEvent(field).move(0, field, del.x - field.deleteStart - field.deleteStep * 0.5, del.y).commit();
+            wait(260);
+            field.silent = true;
+            touchEvent(field).move(0, field, del.x - field.deleteStart - field.deleteStep * 1.5, del.y).commit();
+            touchEvent(field).release(0, field, del.x - field.deleteStart - field.deleteStep * 1.5, del.y).commit();
+            compare(keysSent(), [[Qt.Key_Left, Qt.ShiftModifier], [Qt.Key_Left, Qt.ShiftModifier], [Qt.Key_Backspace, 0]]);
+        }
+        function test_nothing_is_kept_where_a_password_may_be_asked() {
+            field.prose = true;
+            field.unsure = true;
+            tap(find("char", "a"));
+            compare(field.typed, "");
         }
 
         function test_flicking_delete_deletes_a_word() {
@@ -582,6 +976,28 @@ Item {
             touchEvent(field).release(0, field, del.x, del.y).commit();
             verify(sent.count >= 3, "repeated " + sent.count);
             verify(keysSent().every(k => k[0] === Qt.Key_Backspace));
+        }
+
+        function test_a_slide_after_a_hold_stops_the_repeat_and_counts() {
+            field.silent = true;
+            const del = centre(find("delete"));
+            touchEvent(field).press(0, field, del.x, del.y).commit();
+            wait(800);
+            const held = sent.count;
+            verify(held >= 3, "repeated " + held);
+            const at = steps => del.x - field.deleteStart - field.deleteStep * (steps - 0.5);
+            for (let steps = 1; steps <= 4; ++steps) touchEvent(field).move(0, field, at(steps), del.y).commit();
+            wait(300);
+            compare(field.labelFor(find("delete")), "4");
+            compare(sent.count, held);
+            // Back at the key nothing is marked, and the repeat stays stopped.
+            touchEvent(field).move(0, field, del.x, del.y).commit();
+            wait(600);
+            compare(field.markCount, 0);
+            compare(sent.count, held);
+            touchEvent(field).move(0, field, at(2), del.y).commit();
+            touchEvent(field).release(0, field, at(2), del.y).commit();
+            compare(sent.count, held + 2);
         }
 
         // ---- Stalls ----

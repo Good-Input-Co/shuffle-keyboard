@@ -105,6 +105,21 @@ out and in.
 | Tap the entry while the keys are up | They slide down |
 | On Shuffle, maximize a window with the keys closed | It reaches down to the dock, with no bar on top of the dock |
 
+## Floating keys
+
+| Do | You should see |
+| --- | --- |
+| Drag the docked keys up by the strip | They come off the edge under your finger. The window behind goes back to full size once, with no second step |
+| Compare them docked and lifted | The same keycaps, glass, letters and press. As they rise and close, glass and keys move as one |
+| Carry them fast, slowly and in circles | They stay under your finger |
+| Type with both thumbs, at full size and small | No missed or wrong keys |
+| Put them over a light page, a dark one and a photo | You can read every label |
+| Touch just beside them | The touch reaches the application |
+| Put them anywhere, even over the line you're typing | They stay there until you carry or close them |
+| Close them, then tap a field they would cover | They open beside it |
+| Let them go at the bottom edge | They dock, and the dock and the window behave as before |
+| Lock the screen with the keys floating | They float there too, and unlock it |
+
 ## Looks
 
 | Check | You should see |
@@ -116,7 +131,7 @@ out and in.
 | The bottom row | Ctrl, Alt, a wide space bar, the white dot, Hide |
 | The white dot, tapped | It opens what the Meta key opens. On Shuffle that's Search |
 | The symbols and the emoji | The card keeps its shape. Nothing overlaps, is cut off or leaves a gap |
-| The strip above the keys | Empty. Touching it does nothing |
+| The strip above the keys | A short line and nothing else |
 | A dark Plasma style (on Shuffle, Dark in Shuffle Settings) | The keys are dark |
 | A light Plasma style | The card is light with dark labels. You can read every label, the accents, the emoji and the trackpad |
 | The sign-in screen, on Shuffle | The keys are dark |

@@ -34,6 +34,7 @@ Temperance, the status bar, its Control Center can show the same entry.
 | Tap or click the entry, with the keys down | The keys rise. If a text box was ready for typing, you type into it. |
 | Tap or click the entry right after you sign in | The keys rise, but they type nothing until you tap a text box. |
 | Tap or click the entry, with the keys up | The keys slide down and away. |
+| Click another text box with a mouse, after opening the keys here | The keys stay, or come back with the next text box, until you close them. Needs Kadunce. |
 
 ### Hide key
 
@@ -48,19 +49,41 @@ Hide is the key at the bottom right, with a small keyboard on it.
 Caps Lock and the symbols stay as you left them the next time the keys open. Shift,
 Ctrl and Alt are turned off.
 
+### The strip
+
+The strip above the keys has a short line in it. Drag it to lift the keys off the edge,
+so they float over your windows. Floating keys also have a mark at each corner.
+
+| Input | What happens |
+| --- | --- |
+| Drag the keys up by the strip | They come off the edge and float. The line rises twice to show you, the first three times the keys open, until you've done it. |
+| Drag floating keys by the strip | They go where you take them, up to the edges of the display. |
+| Let floating keys go at the bottom edge | They dock there. While you hold them there, a mark shows the place they'll take. |
+| Drag a corner of floating keys | They get larger or smaller. The opposite bottom corner stays still until the keys reach the side of the display. Made small enough, they change to a phone's layout, and back when you make them larger. |
+| Double-tap the strip of floating keys | Changes to a phone's layout, or back to full size. |
+| Type on small floating keys | The letter also shows above your finger. |
+| Scroll what's under floating keys | Only the keys' outlines show until it stops. |
+
 ### Keys
 
-The layout is English QWERTY. The keys make no sound, don't vibrate, and don't
-capitalize sentences for you.
+The layout is English QWERTY. The keys make no sound and don't vibrate.
 
 The Tette Dot is the key with a white dot, right of the space bar.
 
 | Input | What happens |
 | --- | --- |
 | Tap a letter, digit or mark | Types it when your finger lifts, or when another finger lands, whichever comes first. Letters stay in order when your thumbs overlap. |
-| Slide off a key before lifting | Types nothing, unless the slide is a flick down (§ Flicks). |
+| Slide from one character to another before lifting | Types the one you lift from. Off the characters, it types nothing. A slide down is a flick (§ Flicks). |
+| Slide from Shift to a letter | Types it as a capital. |
+| Slide from `123` to a symbol | Types it, and the letters come back. |
+| Hold Shift, Ctrl, Alt or `123` and tap other keys | It applies to each of them until you lift it. |
+| Start a sentence | Shift lights up and the first letter is a capital. Tap Shift first for a small one. |
+| Tap the space bar twice quickly after a word | Types a period and a space if the application shares its text with the keyboard. Otherwise it types two spaces. |
+| Tap the space bar after a symbol, or tap `'` | Types it, and the letters come back. Not in a terminal. |
+| Touch the edge of floating keys, beside a key | Works the nearest key. |
+| Tap between two letters | Types the likelier of the two after the letters you just typed. The middle of a letter always types that letter. |
 | Tap the same key twice quickly | Types it twice. |
-| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it. Slide to one and lift to type it. |
+| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below it if floating keys have no room above. Slide to one and lift to type it. |
 | Lift above the accents, or below the held key | Types nothing. |
 | Lift without sliding | Types the accent nearest your finger. |
 | Hold any other key but Delete or the space bar | Works once, when your finger lifts. It doesn't repeat. |
@@ -88,6 +111,14 @@ The Tette Dot is the key with a white dot, right of the space bar.
 | Tap the Tette Dot | Whatever the bare Meta key opens in Plasma. |
 | Press a key with a screen reader | Does what a tap does. Keys that show a symbol have a name to read out, and Shift, Ctrl and Alt say whether they're on. |
 
+**Capitals.** They don't come by themselves in passwords, addresses, numbers, terminals or
+at the sign-in screen. The very first letter in a field gets one only if the application
+asks for capitals or shares its text. To turn this off, set `autoCapitalizationEnabled`.
+
+**Taps between two letters** are corrected only in English, and only if the application
+asks for capitals at the start of a sentence. Qt and Chromium applications do. Terminals
+and Firefox don't. To turn this off, set `nearMissesCaught`.
+
 ### Flicks
 
 Most keys show a small gray character above their own. Flick the key down to type
@@ -103,6 +134,7 @@ move that is mostly sideways isn't a flick.
 | Flick comma, period or slash down | What Shift types with it: `<` `>` `?`. |
 | Flick a mark on the symbols layer down | What Shift types with it: `_` `+` `{` `}` `\|` `:` `"` `~` `?`. |
 | Flick `123` down, or `ABC` on the symbols layer | Esc. |
+| In a phone's layout, flick the period or a key behind `123` down | The small character on it. Every mark from the full layout is there. |
 | Move down less than a full flick, then lift | The key's own character, as a tap types it, even if your finger has left the key's bottom edge. |
 
 With Shift, Ctrl or Alt waiting for the next key:
@@ -127,17 +159,29 @@ The space bar moves the text cursor.
 | Start on the trackpad mark | Turns on trackpad mode instead. |
 
 Each step is an arrow key, so this works wherever arrow keys do, terminals
-included.
+included. A computer without a touchscreen has no trackpad mark.
 
 ### Delete
 
 | Input | What happens |
 | --- | --- |
-| Drag left from Delete | Marks the characters before the cursor, one more for each step your finger moves. |
+| Drag left from Delete | Marks the characters before the cursor, one more for each step your finger moves. The key shows how many. Anything you had selected is let go of first, and its characters are counted first. |
+| Drag past the start of the text | The number stops there, and counts down as soon as you turn back. An emoji, an accented letter and a line break each count as one. |
 | Slide back toward Delete | Unmarks them, one step at a time. Back at the key, nothing is marked. |
 | Lift after a drag | Deletes the marked characters. |
-| Flick left from Delete | Deletes the word before the cursor. |
-| Drag left from Delete in a terminal | Shows a count on the key, since a terminal can't mark text this way. Lifting deletes that many characters. |
+| Hold Delete, then drag left | It stops repeating and starts counting. |
+| Flick left from Delete | Deletes the word before the cursor. If the application shares no text, as with Konsole, it deletes one character. |
+
+Not every application tells the keyboard about its text:
+
+| Where | What a drag left from Delete does |
+| --- | --- |
+| An application that shares no text, such as a terminal | Marks nothing. The key shows a number, and lifting deletes that many characters. The number can go past the start of the text, because the keyboard can't see where that is. |
+| An application that doesn't say where its cursor went, such as Firefox | The number stops at the start of the line. Delete then joins that line to the one above, and the next drag goes on. |
+| No text field in use | Sends the same keys as marking and one Delete. An X11 application deletes what is marked. In Shuffle's Files it selects a file and stays in the folder. In Dolphin it selects one and goes back a folder. |
+
+Until a drag has marked something in a field, one that begins at the start of a line works
+as in a terminal.
 
 The word is deleted with `Ctrl+Backspace`, or `Ctrl+W` in a terminal. "Terminal"
 here means a text field that tells KWin it's one.

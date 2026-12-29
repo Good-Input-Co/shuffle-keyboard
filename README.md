@@ -49,7 +49,7 @@ fits above the keys.
   On-Screen Keyboard page that lists many languages, but choosing one doesn't
   change the keys. Hold a letter such as `e` for its accents.
 - **Typing help:** there is no autocorrect, word suggestions, swipe typing or
-  dictation, and it doesn't capitalize sentences for you.
+  dictation.
 - **Sound or vibration** when you tap a key.
 - **Emoji search:** you choose emoji from a list.
 

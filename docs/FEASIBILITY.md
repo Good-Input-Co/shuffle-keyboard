@@ -81,12 +81,14 @@ card's center, so punctuation is on flicks and the symbols layer.
 ## What KWin does that it does not promise
 
 We rely on some things that KWin and Qt do today but don't guarantee. A minor release
-of either could change them. The first three have a test that runs against a real KWin.
+of either could change them. The tests named here run against a real KWin.
 [README.md](README.md) says when the tests run.
 
 | What we rely on | What breaks if it changes | Tested by |
 | --- | --- | --- |
 | KWin places the keyboard again only when its input region changes. After a dock gives up its space, we make the region one pixel shorter for one frame (`InputPanelWindow::refreshInteractiveRegion`) | The keys stay a dock's height above the bottom of the screen | `tests/verify-seat.sh` |
+| KWin measures a finger's place from the corner of the surface under it. If that surface takes no touch, it uses the panel's corner. So floating keys empty their touch area while you carry them (`KeysSurface`) | Floating keys jump or lag while you carry them | Not yet. It needs a touchscreen |
+| Qt sends a child surface's last place with each new size, and draws that size a frame or more later. So `KeysSurface` waits for the panel (`wl_subsurface.set_sync`) until the new size is drawn, then sends the place with it. While you drag a corner, the surface already covers all the room the keys can grow into | Floating keys jump as you resize them, or once at the end | Not yet. It needs a touchscreen |
 | Qt's private `QWaylandDisplay` lets us take the keys' window out of its focus and put it back (`InputPanelWindow::reclaimFocus`) | Keys opened from the tray entry type nothing | `tests/verify-raise.sh` |
 | Straight after signing in, KWin shows the keys only when a field asks. A field on a one-pixel overlay window counts (`ColdStartHold.qml`) | Tapping the tray entry right after signing in shows no keys | `tests/verify-raise.sh` |
 | Qt's private `QWaylandSurface::screensChanged` signal tells us when the keys touch a second display (`InputPanelWindow::followSurface`) | The keys may keep the wrong width after displays change | No test of its own |

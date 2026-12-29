@@ -187,19 +187,18 @@ frame_y="${origin#*,}"
 frame_w="${size%x*}"
 frame_h="${size#*x}"
 # Where Hide and the trackpad mark sit, by the Keyboard's own sizes
-# (src/qml/main.qml, src/qml/KeyField.qml): the card fills the frame's width
-# less a gutter at either side, the twelve-and-a-half-unit block is centred
+# (src/qml/KeySizing.qml, src/qml/KeyField.qml): the card is the frame, its
+# gaps go by its own width, the twelve-and-a-half-unit block is centred
 # on it, and the bottom row is Ctrl, Alt, the space bar, the Tette Dot and
 # Hide, at 1.5, 1.5, 6.5, 1.5 and 1.5 units. The mark is the square at the
 # space bar's right end.
-read -r hide_x mark_x row_y <<< "$(python3 - "${frame_x}" "${frame_y}" "${frame_w}" "${frame_h}" "${SCREEN_HEIGHT}" <<'PY'
+read -r hide_x mark_x row_y <<< "$(python3 - "${frame_x}" "${frame_y}" "${frame_w}" "${frame_h}" <<'PY'
 import sys
-x, y, w, h, screen_h = map(float, sys.argv[1:])
-gap = max(5, min(10, w * 0.0062))
-outer = max(6, min(12, w * 0.007))
-panel = round(screen_h * 44 / 100)
-row = (panel - 26 - gap * 3 - outer) / 4
-unit = max(1, min(row, (w - 20 - outer * 2 + gap) / 12.5 - gap))
+x, y, w, h = map(float, sys.argv[1:])
+gap = max(5, min(10, (w + 20) * 0.0062))
+outer = max(6, min(12, (w + 20) * 0.007))
+row = (h - 26 - gap * 3 - outer) / 4
+unit = max(1, min(row, (w - outer * 2 + gap) / 12.5 - gap))
 pitch = unit + gap
 left = x + w / 2 - (12.5 * pitch - gap) / 2
 hide = left + 11 * pitch + (1.5 * pitch - gap) / 2

@@ -52,17 +52,18 @@ InputPanelWindow {
     readonly property bool capped: onGlass || !floating
     // On a plain card there is nothing to see through black glass.
     readonly property string capStyle: onGlass || PlasmaKeyboardSettings.keycaps === "clear" ? PlasmaKeyboardSettings.keycaps : "solid"
-    // The keyboard is a card: Kadunce's gutter at either side and nowhere
-    // else, rounded as a card is where it stands free, flush with the screen's
-    // bottom edge and lying over the window above it. Its top strip is kept
-    // clear for predictions, which come after 1.0; the Hide key, not a
-    // handle, puts the keys away.
+    // The keyboard is a card: Kadunce's gutter at either side, or more on a
+    // screen bigger than a tablet's, rounded as a card is where it stands
+    // free, flush with the screen's bottom edge and lying over the window above
+    // it. Its top strip is kept clear for predictions, which come after 1.0;
+    // the Hide key, not a handle, puts the keys away.
     readonly property real sideGutter: sizing.sideGutter
     readonly property real cardRadius: capped ? rowHeight * look.capRadius + keyGap * 0.9 : look.cardRadius
     readonly property real topStrip: floating ? floatCard.strip : sizing.topStrip
 
-    // The card's height and its keys' size: 44% of the screen, or more where
-    // that would leave keys under 16 mm (KeySizing.qml).
+    // The card's height and its keys' size: 44% of the screen, more where that
+    // would leave keys under 16 mm, and never more than on a 13-inch tablet
+    // (KeySizing.qml).
     readonly property KeySizing sizing: KeySizing {
         screenWidth: root.standingWidth
         // The same display's: Qt's word for it comes a frame or more after
@@ -101,13 +102,17 @@ InputPanelWindow {
     // lifted off it by the same strip.
     // On a display that can be touched they are docked, and on one that cannot,
     // where they are for a mouse, they float, until the person chooses there.
-    readonly property bool onTouch: seat.touchDisplays.includes(seat.display)
+    // Asked where it is needed and not kept, or between two displays the keys
+    // would go by one's name and the other's touch, and stand wrong a moment.
+    function onTouch(): bool {
+        return seat.touchDisplays.includes(seat.display);
+    }
     readonly property bool floating: Standing.floats(seat.display, {
-        greeter: seat.greeter, touch: root.onTouch, anyTouch: seat.hasTouchscreen,
+        greeter: seat.greeter, touch: root.onTouch(), anyTouch: seat.hasTouchscreen,
         kept: PlasmaKeyboardSettings.floatingOn,
         oldFloats: PlasmaKeyboardSettings.floatingKeys, oldChosen: PlasmaKeyboardSettings.standingChosen
     })
-    readonly property real firstKey: place.keyForMm(root.onTouch ? look.fullKeyMm : look.mouseKeyMm)
+    readonly property real firstKey: place.keyForMm(root.onTouch() ? look.fullKeyMm : look.mouseKeyMm)
     // Outside the panel, so none of it: an empty mask would be all of it.
     readonly property rect noRegion: Qt.rect(-9, -9, 1, 1)
     readonly property FloatingLook look: FloatingLook {}

@@ -34,7 +34,8 @@ and its keys are picks from those layers.
 The keyboard is a card with rounded top corners and a hairline border, which its
 keys and the precision surface share. Docked and floating it has one look, and
 only size and place set the two apart. Docked, it keeps a 10 px gutter, the
-same as Kadunce's cards, at the left and right only. It sits flush with the
+same as Kadunce's cards, at the left and right only, and more on a screen bigger
+than a tablet's (§ Height). It sits flush with the
 screen's bottom edge and lies over the window above, since a gutter there would
 only cost rows.
 
@@ -204,17 +205,21 @@ they reach 16 mm, about half a Surface Go's height. It never grows past the
 size at which twelve and a half square keys still fit inside the card's
 gutters, so it takes no height the keys cannot use. Width sets the ceiling:
 16 mm on a Surface Go, about 15.6 mm on a 10.1-inch 16:10 tablet, which takes
-53% of its height to get there, and less on a tablet held upright. A screen
-that does not report its size keeps 44%. `src/qml/KeySizing.qml` holds the
-rule and `autotests/qml/tst_keysizing.qml` proves it.
+53% of its height to get there, and less on a tablet held upright.
+
+On a bigger screen the docked card is no bigger than it is on that 13-inch
+tablet: 284 by 80 mm at most, in the middle of the bottom edge. Hands are no
+bigger there. A screen that does not report its size keeps 44%, up to 1260 by
+352 logical pixels. `src/qml/KeySizing.qml` holds the rule and
+`autotests/qml/tst_keysizing.qml` proves it.
 
 The four rows set the key height, and a character key is as wide as it is tall.
 Where twelve and a half square units would not fit inside the card's gutters,
 every key narrows together until they do, and the pitch stays one on every row.
 
 With more than one display, the card and its keys are sized for the display the
-keys stand on, which the compositor chooses. The card is as wide as that display
-and never wider, so it never reaches onto the display beside it: when the
+keys stand on, which the compositor chooses. The card is never wider than that
+display, so it never reaches onto the display beside it: when the
 displays it lies on change, it takes the narrowest display's width first, and
 the width of the one it stands on once that is known
 (`InputPanelWindow::standingWidth`).

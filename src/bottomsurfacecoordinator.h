@@ -48,6 +48,8 @@ class BottomSurfaceCoordinator : public QObject
     /// Whether the keys float over the apps. They then take no room from
     /// anything, so the dock and every panel stay where they are.
     Q_PROPERTY(bool keysFloat READ keysFloat WRITE setKeysFloat NOTIFY keysFloatChanged)
+    /// Whether a text field of an application is ready to be typed into.
+    Q_PROPERTY(bool fieldReady MEMBER m_fieldReady NOTIFY fieldReadyChanged)
 
 public:
     explicit BottomSurfaceCoordinator(QObject *parent = nullptr);
@@ -113,6 +115,7 @@ Q_SIGNALS:
     void keysDisplayChanged();
     void besideDockChanged();
     void keysFloatChanged();
+    void fieldReadyChanged();
     void reservationRefreshRequested();
     void keyboardFocusReclaimRequested();
     void regionReservingChanged();
@@ -177,6 +180,7 @@ private:
     bool m_besideDock = false;
     void followBesideDock();
     bool m_keysFloat = false;
+    bool m_fieldReady = false;
     /// Whether the keys leave the bottom of the screen alone.
     bool clearOfDock() const;
 

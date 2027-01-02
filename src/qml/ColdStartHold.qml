@@ -92,16 +92,29 @@ Window {
         if (BottomSurfaceCoordinator.keyboardVisible || coldStart.running || root.holdingFocus) {
             return;
         }
+        coldStart.waited = false;
         coldStart.restart();
     }
 
     // How long Kadunce's own ask has to show the keys before this treats the
-    // raise as a cold start.
+    // raise as a cold start. A slow or busy computer can take longer to show
+    // them. With a text box ready that is worth waiting for: a hold takes the
+    // focus from the box, and what is typed then goes nowhere.
     Timer {
         id: coldStart
 
-        interval: 300
-        onTriggered: if (!BottomSurfaceCoordinator.keyboardVisible) {
+        property bool waited: false
+
+        interval: coldStart.waited ? 900 : 300
+        onTriggered: {
+            if (BottomSurfaceCoordinator.keyboardVisible) {
+                return;
+            }
+            if (BottomSurfaceCoordinator.fieldReady && !coldStart.waited) {
+                coldStart.waited = true;
+                coldStart.restart();
+                return;
+            }
             root.hold();
         }
     }

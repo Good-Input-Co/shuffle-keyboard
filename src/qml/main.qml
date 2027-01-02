@@ -1034,6 +1034,12 @@ InputPanelWindow {
     }
     Binding {
         target: BottomSurfaceCoordinator
+        property: "fieldReady"
+        value: !thing.fieldless
+        restoreMode: Binding.RestoreNone
+    }
+    Binding {
+        target: BottomSurfaceCoordinator
         property: "keysLeaving"
         // From the moment they wait to set off until they are out of sight.
         value: root.visible && (root.leaving || handover.running)

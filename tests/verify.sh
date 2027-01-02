@@ -24,6 +24,13 @@ echo "Shuffle Keyboard formatting matches .clang-format."
 # beside it, on screen.
 python3 "${project_root}/tests/word_places.py"
 
+# KDE's translators wrote the other languages. The words this fork adds are made
+# by machine, and show only in these four until someone has read the others.
+if unread="$(grep -rl 'made by machine' "${project_root}/po" | grep -vE '/po/(de|es|fr|pt_BR)/')"; then
+    echo "Words nobody has read yet, in a language that isn't to show them: ${unread}" >&2
+    exit 1
+fi
+
 # Every file this fork adds carries an SPDX header, because the licence travels
 # with what ships and a file without one cannot say what it is.
 missing=()

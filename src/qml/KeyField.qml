@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 */
 
 import QtQuick
+import "KeyLanguages.js" as KeyLanguages
 import "NextLetter.js" as NextLetter
 
 // The keys: the original footprint, twelve and a half units across and centred
@@ -44,6 +45,11 @@ Item {
     // The colours every key, pop-up and panel in the field is drawn with. The
     // window gives the theme's; a field on its own is drawn dark.
     property KeysPalette colours: KeysPalette {}
+
+    // The person's language, as a locale's name: what the letters' rows hold,
+    // what they flick to and what a held one offers (KeyLanguages.js).
+    property string language: "en_US"
+    readonly property var languageKeys: KeyLanguages.forLocale(language)
 
     // A phone's layout, ten keys across, for floating keys too small for the
     // full one: Esc, Tab, Ctrl and Alt wait behind 123, and the period carries
@@ -118,15 +124,8 @@ Item {
         ",": "<", ".": ">", "/": "?", "[": "{", "]": "}", "\\": "|", "`": "~",
         ";": ":", "'": "\"", "-": "_", "=": "+"
     })
-    readonly property var flicks: Object.assign({
-        q: "1", w: "2", e: "3", r: "4", t: "5", y: "6", u: "7", i: "8", o: "9", p: "0",
-        a: "!", s: "@", d: "#", f: "$", g: "%", h: "^", j: "&", k: "*", l: "(",
-        z: ")", x: "~", c: "`", v: "€", b: "£", n: "§", m: "…"
-    }, ansiShift)
-    readonly property var accents: ({
-        a: "àáâäãåæ", e: "èéêëē", i: "ìíîï", o: "òóôöõøœ", u: "ùúûü",
-        n: "ñń", c: "çć", s: "ßś", y: "ÿý"
-    })
+    readonly property var flicks: Object.assign(KeyLanguages.flicksOf(languageKeys), ansiShift)
+    readonly property var accents: languageKeys.held
 
     // Rows as [kind, span] for the named keys, a string for a run of one-unit
     // character keys, and ["char", ch, span] for a wider character key.
@@ -136,9 +135,11 @@ Item {
     readonly property var phoneBottomRow: [["num", 1.5], ["dot", 1], ["space", 4], ".", ["enter", 1.5], ["hide", 1]]
     readonly property var phoneRows: ({
         letters: [
-            ["qwertyuiop"],
-            [["gap", 0.5], "asdfghjkl"],
-            [["shift", 1.5], "zxcvbnm", ["delete", 1.5]],
+            [languageKeys.rows[0]],
+            // A tenth letter in the home row fills it.
+            languageKeys.rows[1].length < 10 ? [["gap", 0.5], languageKeys.rows[1]] : [languageKeys.rows[1]],
+            // Without the comma and the period, which are on the row below.
+            [["shift", 1.5], languageKeys.rows[2].slice(0, -2), ["delete", 1.5]],
             phoneBottomRow
         ],
         symbols: [
@@ -167,9 +168,10 @@ Item {
                                     : controlActive || controlLocked ? "Ctrl" : altActive || altLocked ? "Alt" : ""
     readonly property var wideRows: ({
         letters: [
-            [["num", 1], "qwertyuiop", ["delete", 1.5]],
-            [["tab", 1.25], "asdfghjkl", ["enter", 2.25]],
-            [["shift", 1.75], "zxcvbnm,.", ["char", "/", 1.75]],
+            [["num", 1], languageKeys.rows[0], ["delete", 1.5]],
+            // A tenth letter in the home row takes its unit from Go.
+            [["tab", 1.25], languageKeys.rows[1], ["enter", 11.25 - languageKeys.rows[1].length]],
+            [["shift", 1.75], languageKeys.rows[2], ["char", "/", 1.75]],
             bottomRow
         ],
         // The marks the letters leave out, each with its ANSI shift on a
@@ -342,10 +344,10 @@ Item {
     // A character key. A flick types its character as it is and leaves a
     // pending Shift pending.
     function typeCharacter(ch, flicked) {
-        const letter = /^[a-z]$/.test(ch);
+        const letter = KeyLanguages.isLetter(ch);
         const upper = letter && !flicked && (shiftActive !== capsActive);
         const shiftedMark = !flicked && shiftAsked && ansiShift[ch] !== undefined;
-        const text = shiftedMark ? ansiShift[ch] : (upper ? ch.toUpperCase() : ch);
+        const text = shiftedMark ? ansiShift[ch] : (upper ? KeyLanguages.capital(ch) : ch);
         keyRequested(keyCodeFor(text), text, modifierMask(upper || shiftedMark));
         const pending = flicked && shiftAsked;
         clearOneShots();
@@ -874,7 +876,7 @@ Item {
 
     function showAccents(state) {
         const upper = shiftActive !== capsActive;
-        const chars = Array.from(accents[state.key.ch]).map(c => upper ? c.toUpperCase() : c);
+        let chars = Array.from(accents[state.key.ch]).map(c => upper ? KeyLanguages.capital(c) : c);
         const cellWidth = stroke * 0.78, cellHeight = rowHeight * 0.8, pad = 6;
         const width = chars.length * cellWidth + pad * 2;
         const x = Math.max(0, Math.min(field.width - width, state.key.x + state.key.w / 2 - width / 2));
@@ -883,6 +885,10 @@ Item {
         // for as long as the key is held.
         const above = state.key.y - cellHeight - pad * 2 - 6;
         const y = above >= ceiling ? above : state.key.y + state.key.h + 6;
+        if (languageKeys.near) {
+            const under = Math.floor((state.lx - x - pad) / cellWidth);
+            chars = KeyLanguages.around(chars, Math.max(0, Math.min(chars.length - 1, under)));
+        }
         state.popup = true;
         accentPopup = { chars: chars, x: x, y: y, cellWidth: cellWidth, cellHeight: cellHeight, pad: pad, pick: -1,
                         keyFrom: state.key.x, keyTo: state.key.x + state.key.w };
@@ -910,7 +916,7 @@ Item {
 
     function labelFor(key) {
         switch (key.kind) {
-        case "char": return /^[a-z]$/.test(key.ch) && (shiftActive !== capsActive) ? key.ch.toUpperCase() : key.ch;
+        case "char": return KeyLanguages.isLetter(key.ch) && (shiftActive !== capsActive) ? KeyLanguages.capital(key.ch) : key.ch;
         case "esc": return "Esc";
         case "tab": return "Tab";
         case "enter": return "Go";

@@ -33,6 +33,8 @@ public:
 
     QStringList enabledLocales() const;
 
+    /** The one language the keys are written for; empty for the system's. */
+    Q_INVOKABLE void chooseLocale(const QString &locale);
     Q_INVOKABLE void enableLocale(const QString &locale);
     Q_INVOKABLE void disableLocale(const QString &locale);
 

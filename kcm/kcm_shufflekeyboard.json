@@ -40,6 +40,10 @@
             }
         ],
         "Description": "The languages of Shuffle's keys on the screen",
+        "Description[de]": "Die Sprachen der Bildschirmtasten von Shuffle",
+        "Description[es]": "Los idiomas de las teclas en pantalla de Shuffle",
+        "Description[fr]": "Les langues des touches à l'écran de Shuffle",
+        "Description[pt_BR]": "Os idiomas das teclas na tela do Shuffle",
         "FormFactors": [
             "desktop",
             "handset",

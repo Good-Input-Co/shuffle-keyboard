@@ -66,7 +66,8 @@ so they float over your windows. Floating keys also have a mark at each corner.
 
 ### Keys
 
-The layout is English QWERTY. The keys make no sound and don't vibrate.
+The letters follow your language
+([`KEYBOARD-CONTRACT.md`](KEYBOARD-CONTRACT.md) § Languages). The keys make no sound and don't vibrate.
 
 The Tette Dot is the key with a white dot, right of the space bar.
 
@@ -83,7 +84,7 @@ The Tette Dot is the key with a white dot, right of the space bar.
 | Touch the edge of floating keys, beside a key | Works the nearest key. |
 | Tap between two letters | Types the likelier of the two after the letters you just typed. The middle of a letter always types that letter. |
 | Tap the same key twice quickly | Types it twice. |
-| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below it if floating keys have no room above. Slide to one and lift to type it. |
+| Hold a, e, i, o, u, n, c, s or y | Its accents appear above it, or below it if floating keys have no room above. Slide to one and lift to type it. Which keys have them, and in what order, follows the language: Polish adds l and z, and Spanish the period and slash for `¡` and `¿`. |
 | Lift above the accents, or below the held key | Types nothing. |
 | Lift without sliding | Types the accent nearest your finger. |
 | Hold any other key but Delete or the space bar | Works once, when your finger lifts. It doesn't repeat. |
@@ -128,9 +129,9 @@ move that is mostly sideways isn't a flick.
 
 | Input | What happens |
 | --- | --- |
-| Flick Q to P down | 1 to 0. |
+| Flick the top row's letters down, Q to P in English | 1 to 0. |
 | Flick A to L down | `!` `@` `#` `$` `%` `^` `&` `*` `(`. |
-| Flick Z to M down | `)` `~` `` ` `` `€` `£` `§` `…`. |
+| Flick Z to M down | `)` `~` `` ` `` `€` `£` `§` `…`. Other languages have their own quotation marks here. |
 | Flick comma, period or slash down | What Shift types with it: `<` `>` `?`. |
 | Flick a mark on the symbols layer down | What Shift types with it: `_` `+` `{` `}` `\|` `:` `"` `~` `?`. |
 | Flick `123` down, or `ABC` on the symbols layer | Esc. |

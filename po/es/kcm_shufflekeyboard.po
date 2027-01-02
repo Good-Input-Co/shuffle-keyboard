@@ -123,3 +123,14 @@ msgstr "Reacción de pulsación de tecla"
 #: ui/main_mediacenter.qml:82
 msgid "General"
 msgstr "General"
+
+# The next ones are Shuffle's, made by machine and not yet read by a
+# native speaker.
+#, kde-format
+msgid "The system's language (%1)"
+msgstr "Idioma del sistema (%1)"
+
+#, kde-format
+msgctxt "a language and the country it is written for"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"

@@ -47,6 +47,7 @@ wherever a row can take a click. Each row does what it says. Name any that doesn
 | Type a paragraph at speed | Every tap on the space bar types one space. It never starts trackpad mode or moves the text cursor |
 | Type several sentences at normal speed | Your taps land on the keys you meant. Note any that land to the left or right |
 | Switch quickly between Shift, Caps Lock, `123`, the emoji and `ABC`, several times | Each does what `INPUT.md` § Keys says, and nothing is left on |
+| In the keyboard's settings, choose Français and apply. Hold `e` and lift. Then do the same with Deutsch and Español | The keys change at once: AZERTY, and `é`; QWERTZ, with `ß` on `s`; `ñ` after `l`. Choose the system's language again afterwards |
 | Tap Shift, then comma. Do the same with period and slash | `<`, `>` and `?`. Shift turns off after each |
 
 ## Gestures

@@ -168,10 +168,9 @@ Shift, arrow key or permanent number row.
 **Don't change** the width, the key spacing or the row offsets without a new typing
 test. [FEASIBILITY.md](FEASIBILITY.md) § Row geometry has the last one.
 
-The layout is always this one, English QWERTY. System Settings has an **On-Screen
-Keyboard** page, under Keyboard, that this fork inherits from Plasma Keyboard. Its
-language list doesn't change the keys. That page is not the **Virtual Keyboard**
-page, where you choose which keyboard Plasma starts.
+The table shows English. The letters change with the language (§ Languages below), which
+you choose in System Settings, on the **On-Screen Keyboard** page under Keyboard. That
+page is not the **Virtual Keyboard** page, where you choose which keyboard Plasma starts.
 
 What the special keys look like:
 
@@ -186,6 +185,34 @@ What the special keys look like:
 
 The Tette Dot does what the bare Meta key does in Plasma. The keyboard reads that
 from KDE's global shortcuts each time, so it isn't tied to one application.
+
+### Languages
+
+The letters follow the language chosen in Languages, on the keyboard's settings
+page, or the system's language until one is chosen. The page lists only
+languages the keys are written for, and one is in use at a time.
+`src/qml/KeyLanguages.js` holds them:
+
+| Language | Letters | What a flick down changes |
+| --- | --- | --- |
+| English, British and American | As in the table above | |
+| German | QWERTZ | `„` `“` in place of `~` `` ` `` |
+| French | AZERTY, with M ending the home row and an apostrophe after N | `«` `»` in place of `~` `` ` ``, `°` on M |
+| Spanish, of Spain and Mexico | Ñ after L | `«` `»` in place of `~` `` ` ``, `¿` on Ñ, `¡` in place of `£` |
+| Portuguese, of Brazil and Portugal | Ç after L | `º` on Ç |
+| Italian | As English | `«` `»` in place of `~` `` ` `` |
+| Dutch | As English | |
+| Polish | As English | `„` `”` in place of `~` `` ` `` |
+
+Any other system language gets the American keys, as does Canadian French; Swiss
+French gets QWERTZ. The width, key spacing and row offsets are the same in
+every language, and the digits and marks stay in their places. A tenth letter in the
+home row takes one unit from Go. Every accented letter of the language is on a
+held key, the likeliest under the finger, so holding and lifting types it.
+
+Japanese, Chinese and Korean are not listed: writing them takes a list to pick
+words from, which the keyboard doesn't have. On such a system the keys type
+plain letters.
 
 ### Second characters
 

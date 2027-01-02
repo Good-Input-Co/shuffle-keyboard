@@ -71,6 +71,19 @@ QStringList PlasmaKeyboardKcm::enabledLocales() const
     return m_enabledLocales;
 }
 
+void PlasmaKeyboardKcm::chooseLocale(const QString &locale)
+{
+    const QStringList chosen = locale.isEmpty() ? QStringList() : QStringList{locale};
+    if (m_enabledLocales == chosen) {
+        return;
+    }
+
+    m_enabledLocales = chosen;
+    Q_EMIT enabledLocalesChanged();
+
+    setNeedsSave(true);
+}
+
 void PlasmaKeyboardKcm::enableLocale(const QString &locale)
 {
     if (m_enabledLocales.contains(locale)) {

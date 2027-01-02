@@ -11,6 +11,7 @@ import org.kde.kirigami as Kirigami
 import QtQuick.VirtualKeyboard.Settings
 
 import org.shuffle.keyboard
+import "KeyLanguages.js" as KeyLanguages
 import "Standing.js" as Standing
 
 InputPanelWindow {
@@ -912,11 +913,15 @@ InputPanelWindow {
         precisionController.keepKeyboardVisible();
     }
 
+    property string keysLanguage: "en_US"
     function updateLocales() {
         let locale = Qt.locale().name;
         if (locale === "C") locale = "en_US";
-        VirtualKeyboardSettings.activeLocales = PlasmaKeyboardSettings.enabledLocales.length > 0
-                                              ? PlasmaKeyboardSettings.enabledLocales : [locale];
+        // The one chosen in the settings, else the system's. Qt is told the
+        // language of the keys that are drawn: told Japanese, Chinese or
+        // Korean, it would keep the letters for a list of words nobody sees.
+        root.keysLanguage = PlasmaKeyboardSettings.enabledLocales[0] || locale;
+        VirtualKeyboardSettings.activeLocales = [KeyLanguages.nameFor(root.keysLanguage)];
     }
 
     // Whether this language is the one written: the one chosen on the keys, else
@@ -1260,6 +1265,7 @@ InputPanelWindow {
                     duration: root.timed(root.look.phoneChange)
                 }
                 terminal: thing.contentPurpose === 12
+                language: root.keysLanguage
                 trackpad: !floater.touchless
                 prose: thing.prose
                 // With no text field a slide marks, for an X11 application's

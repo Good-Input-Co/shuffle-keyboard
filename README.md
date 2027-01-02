@@ -107,8 +107,9 @@ themselves.
 
 ## What it doesn't do
 
-- **Other languages:** the keys are always English QWERTY. Plasma's settings list many
-  languages, but choosing one doesn't change the keys.
+- **Every language:** the keys come in English, German, French, Spanish, Portuguese, Italian,
+  Dutch and Polish. In any other language they're American QWERTY, and there is no way to
+  write Japanese, Chinese or Korean.
 - **Typing help:** there is no autocorrect, word suggestions, swipe typing or dictation.
 - **Sound or vibration** when you tap a key.
 

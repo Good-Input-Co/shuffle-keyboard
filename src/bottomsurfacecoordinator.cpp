@@ -527,6 +527,11 @@ void BottomSurfaceCoordinator::setKeyboardVisible(bool visible)
 void BottomSurfaceCoordinator::holdRegionThroughHandover(int ms)
 {
     m_handoverHoldMs = ms;
+    // Hidden already, and the region on its way back.
+    if (m_releaseGrace.isActive() && !m_waitingForKeysToLeave) {
+        m_releaseGrace.start(qMax(kHandoverMs, ms));
+        m_handoverHoldMs = 0;
+    }
 }
 
 QString BottomSurfaceCoordinator::error() const

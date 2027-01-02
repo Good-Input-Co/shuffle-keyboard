@@ -5,11 +5,22 @@
 
 // Run by KWin. Tells the Shuffle Keyboard where KWin stands its panel, which
 // a Wayland client is never told: the panel's bottom centre, and the display
-// it is on. Reads only; it moves nothing.
+// it is on. Before the panel is up it tells the display it would come up on.
+// Reads only; it moves nothing.
+let keys = null;
+let said = "";
+function sayDisplay(output) {
+    if (!output || output.name === said) {
+        return;
+    }
+    said = output.name;
+    callDBus("org.shuffle.Keyboard", "/Keys", "org.shuffle.Keyboard", "displayed", said);
+}
 function tell(panel) {
     if (!panel || panel.deleted || !panel.output) {
         return;
     }
+    sayDisplay(panel.output);
     // Docked keys stand on the edge themselves; only floating ones, whose
     // panel takes no room, need telling. The accents' overlay has a size too.
     const frame = panel.frameGeometry;
@@ -26,13 +37,24 @@ function tell(panel) {
         at: Date.now()
     }));
 }
+// KWin puts the panel on the display last worked on.
+function expect() {
+    if (!keys || keys.deleted || keys.hidden) {
+        sayDisplay(workspace.activeScreen);
+    }
+}
 function watch(window) {
     if (!window.inputMethod) {
         return;
     }
+    keys = window;
     window.frameGeometryChanged.connect(() => tell(window));
     window.outputChanged.connect(() => tell(window));
+    window.hiddenChanged.connect(() => window.hidden ? expect() : tell(window));
     tell(window);
 }
 workspace.stackingOrder.forEach(watch);
 workspace.windowAdded.connect(watch);
+workspace.windowActivated.connect(expect);
+workspace.screensChanged.connect(expect);
+expect();

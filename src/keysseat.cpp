@@ -21,12 +21,16 @@
 
 #include <chrono>
 #include <cmath>
+#include <memory>
+#include <utility>
 
 namespace
 {
 const QString kKWin = QStringLiteral("org.kde.KWin");
 const QString kService = QStringLiteral("org.shuffle.Keyboard");
 const QString kPath = QStringLiteral("/Keys");
+const QString kInputDevices = QStringLiteral("/org/kde/KWin/InputDevice");
+const QString kInputDeviceManager = QStringLiteral("org.kde.KWin.InputDeviceManager");
 const QString kKadunce = QStringLiteral("co.goodinput.Kadunce");
 
 QDBusMessage scripting(const QString &method, const QVariantList &arguments)
@@ -66,8 +70,24 @@ KeysSeat::KeysSeat(QObject *parent)
         if (gone->name() == m_output) {
             m_output.clear();
         }
+        if (gone->name() == m_display) {
+            m_display.clear();
+        }
         displayChanged();
     });
+
+    // Until KWin has said what its touchscreens are, or where it does not.
+    if (!greeter() && !noTouchscreen()) {
+        m_touchscreens = {Touchscreen()};
+    }
+    findTouchDisplays();
+    if (!greeter()) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        for (const auto &change : {QStringLiteral("deviceAdded"), QStringLiteral("deviceRemoved")}) {
+            bus.connect(kKWin, kInputDevices, kInputDeviceManager, change, this, SLOT(askTouchscreens()));
+        }
+        askTouchscreens();
+    }
 }
 
 KeysSeat::~KeysSeat()
@@ -104,22 +124,58 @@ void KeysSeat::setFallbackOutput(const QString &name)
     }
     m_fallbackOutput = name;
     Q_EMIT fallbackOutputChanged();
-    if (m_output.isEmpty()) {
+    if (m_display.isEmpty()) {
         Q_EMIT seatChanged();
     }
 }
 
+QString KeysSeat::display() const
+{
+    return m_display.isEmpty() ? m_fallbackOutput : m_display;
+}
+
+bool KeysSeat::displaySaid() const
+{
+    return !m_display.isEmpty();
+}
+
+QStringList KeysSeat::touchDisplays() const
+{
+    return m_touchDisplays;
+}
+
+bool KeysSeat::hasTouchscreen() const
+{
+    return !m_touchscreens.isEmpty();
+}
+
+bool KeysSeat::greeter() const
+{
+    static const bool is = qEnvironmentVariable("XDG_SESSION_CLASS") == QLatin1String("greeter");
+    return is;
+}
+
+bool KeysSeat::seatKnown() const
+{
+    return !m_output.isEmpty() && (m_display.isEmpty() || m_output == m_display);
+}
+
 QString KeysSeat::output() const
 {
-    return m_output.isEmpty() ? m_fallbackOutput : m_output;
+    return seatKnown() ? m_output : display();
+}
+
+bool KeysSeat::settled() const
+{
+    return seatKnown() || !m_scriptRuns;
 }
 
 QSizeF KeysSeat::size() const
 {
-    if (!m_output.isEmpty()) {
+    if (seatKnown()) {
         return m_size;
     }
-    const QScreen *screen = screenNamed(m_fallbackOutput);
+    const QScreen *screen = screenNamed(display());
     return screen ? QSizeF(screen->size()) : QSizeF();
 }
 
@@ -132,7 +188,7 @@ qreal KeysSeat::pixelDensity() const
 
 QPointF KeysSeat::seat() const
 {
-    if (!m_output.isEmpty()) {
+    if (seatKnown()) {
         return m_seat;
     }
     const QSizeF whole = size();
@@ -141,7 +197,7 @@ QPointF KeysSeat::seat() const
 
 qreal KeysSeat::since() const
 {
-    return m_output.isEmpty() ? 0 : m_since;
+    return seatKnown() ? m_since : 0;
 }
 
 bool KeysSeat::readSeat(const QString &told)
@@ -166,8 +222,10 @@ bool KeysSeat::readSeat(const QString &told)
     if (!(seat.x() > size.width() * 0.25 && seat.x() < size.width() * 0.75 && seat.y() > size.height() * 0.5 && seat.y() < size.height() + 1.5)) {
         return false;
     }
-    if (output != m_output || size != m_size || seat != m_seat) {
+    if (output != m_output || size != m_size || seat != m_seat || output != m_display) {
         m_output = output;
+        m_display = output;
+        m_earlyDisplay.clear();
         m_size = size;
         m_seat = seat;
         // The script has the time of day, touches the time since the start.
@@ -185,10 +243,103 @@ void KeysSeat::displayChanged()
     if (screen && QSizeF(screen->size()) != m_size) {
         m_output.clear();
     }
+    if (!m_earlyDisplay.isEmpty() && screenNamed(m_earlyDisplay)) {
+        m_display = std::exchange(m_earlyDisplay, QString());
+    }
     if (!m_early.isEmpty()) {
         readSeat(QString(m_early));
     }
+    findTouchDisplays();
     Q_EMIT seatChanged();
+}
+
+void KeysSeat::displayed(const QString &name)
+{
+    if (calledFromDBus() && !fromCompositor()) {
+        sendErrorReply(QDBusError::AccessDenied);
+        return;
+    }
+    m_earlyDisplay.clear();
+    if (!screenNamed(name)) {
+        // One that has just come: Qt hears of it in a moment.
+        m_earlyDisplay = name.size() < 256 ? name : QString();
+        return;
+    }
+    if (name != m_display) {
+        m_display = name;
+        Q_EMIT seatChanged();
+    }
+}
+
+void KeysSeat::askTouchscreens()
+{
+    // Each answer belongs to the question before it: a device can come or go
+    // while KWin is being asked.
+    const int asked = ++m_touchAsked;
+    const auto get = [](const QString &path, const QString &method, const QVariantList &arguments) {
+        QDBusMessage message = QDBusMessage::createMethodCall(kKWin, path, QStringLiteral("org.freedesktop.DBus.Properties"), method);
+        message.setArguments(arguments);
+        return QDBusConnection::sessionBus().asyncCall(message);
+    };
+    auto *listing = new QDBusPendingCallWatcher(get(kInputDevices, QStringLiteral("Get"), {kInputDeviceManager, QStringLiteral("devicesSysNames")}), this);
+    connect(listing, &QDBusPendingCallWatcher::finished, this, [this, asked, get](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const QDBusPendingReply<QVariant> names = *call;
+        if (names.isError() || asked != m_touchAsked) {
+            return;
+        }
+        struct Heard {
+            QList<Touchscreen> touchscreens;
+            qsizetype waiting = 0;
+        };
+        auto heard = std::make_shared<Heard>();
+        // No device at all is a KWin that does not run them itself, as in a
+        // window of another desktop; then udev's word stands.
+        const QStringList devices = names.value().toStringList();
+        heard->waiting = devices.size();
+        for (const QString &device : devices) {
+            auto *asking = new QDBusPendingCallWatcher(
+                get(kInputDevices + QLatin1Char('/') + device, QStringLiteral("GetAll"), {QStringLiteral("org.kde.KWin.InputDevice")}),
+                this);
+            connect(asking, &QDBusPendingCallWatcher::finished, this, [this, asked, heard](QDBusPendingCallWatcher *call) {
+                call->deleteLater();
+                const QDBusPendingReply<QVariantMap> reply = *call;
+                const QVariantMap about = reply.isError() ? QVariantMap() : reply.value();
+                // One the person switched off touches nothing.
+                if (about.value(QStringLiteral("touch")).toBool() && about.value(QStringLiteral("enabled"), true).toBool()) {
+                    heard->touchscreens << Touchscreen{qdbus_cast<QSizeF>(about.value(QStringLiteral("size"))),
+                                                       about.value(QStringLiteral("outputName")).toString()};
+                }
+                if (--heard->waiting == 0 && asked == m_touchAsked) {
+                    hearTouchscreens(heard->touchscreens);
+                }
+            });
+        }
+    });
+}
+
+void KeysSeat::hearTouchscreens(const QList<Touchscreen> &touchscreens)
+{
+    const bool had = hasTouchscreen();
+    m_touchscreens = touchscreens;
+    if (had != hasTouchscreen()) {
+        Q_EMIT hasTouchscreenChanged();
+    }
+    findTouchDisplays();
+}
+
+void KeysSeat::findTouchDisplays()
+{
+    QList<DisplaySize> displays;
+    const auto screens = QGuiApplication::screens();
+    for (const QScreen *screen : screens) {
+        displays << DisplaySize{screen->name(), screen->physicalSize()};
+    }
+    const QStringList touched = ::touchDisplays(displays, m_touchscreens);
+    if (touched != m_touchDisplays) {
+        m_touchDisplays = touched;
+        Q_EMIT touchDisplaysChanged();
+    }
 }
 
 void KeysSeat::seated(const QString &told)
@@ -239,13 +390,15 @@ void KeysSeat::startScript()
     // KWin, and KWin loads no second one by the same name.
     m_scriptName = QStringLiteral("shuffle-keyboard-seat-%1").arg(QCoreApplication::applicationPid());
     auto *loading = new QDBusPendingCallWatcher(bus.asyncCall(scripting(QStringLiteral("loadScript"), {file, m_scriptName})), this);
-    connect(loading, &QDBusPendingCallWatcher::finished, this, [](QDBusPendingCallWatcher *call) {
+    connect(loading, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
         call->deleteLater();
         const QDBusPendingReply<int> id = *call;
         if (id.isError() || id.value() < 0) {
             qWarning("KWin did not load the Keyboard's seat script; floating keys stand on the display's own bottom edge");
             return;
         }
+        m_scriptRuns = true;
+        Q_EMIT seatChanged();
         QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(kKWin,
                                                                                QStringLiteral("/Scripting/Script%1").arg(id.value()),
                                                                                QStringLiteral("org.kde.kwin.Script"),

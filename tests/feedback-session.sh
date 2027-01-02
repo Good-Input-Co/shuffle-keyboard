@@ -149,14 +149,13 @@ printf '  the keys are at %s\n' "${panels#* }"
 read -r _ origin size <<< "${panels}"
 # Where q and e sit, by the Keyboard's own sizes as verify-latch.sh reads
 # them: the second and fourth keys of the top row, after 123.
-read -r q_x e_x top_y key_h <<< "$(python3 - "${origin%,*}" "${origin#*,}" "${size%x*}" "${size#*x}" "${SCREEN_HEIGHT}" <<'PY'
+read -r q_x e_x top_y key_h <<< "$(python3 - "${origin%,*}" "${origin#*,}" "${size%x*}" "${size#*x}" <<'PY'
 import sys
-x, y, w, h, screen_h = map(float, sys.argv[1:])
-gap = max(5, min(10, w * 0.0062))
-outer = max(6, min(12, w * 0.007))
-panel = round(screen_h * 44 / 100)
-row = (panel - 26 - gap * 3 - outer) / 4
-unit = max(1, min(row, (w - 20 - outer * 2 + gap) / 12.5 - gap))
+x, y, w, h = map(float, sys.argv[1:])
+gap = max(5, min(10, (w + 20) * 0.0062))
+outer = max(6, min(12, (w + 20) * 0.007))
+row = (h - 26 - gap * 3 - outer) / 4
+unit = max(1, min(row, (w - outer * 2 + gap) / 12.5 - gap))
 pitch = unit + gap
 left = x + w / 2 - (12.5 * pitch - gap) / 2
 top = y + h - outer - row / 2 - 3 * (row + gap)

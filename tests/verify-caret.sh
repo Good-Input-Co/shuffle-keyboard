@@ -78,13 +78,12 @@ run_scale() {
     mkdir -p "${probe_root}/runtime" "${probe_root}/config"
     chmod 700 "${probe_root}/runtime"
 
-    # The tablet's logical height, as the other sealed sessions use.
+    # The tablet's own logical size, as the other sealed sessions use.
     timeout 120s env \
         XDG_RUNTIME_DIR="${probe_root}/runtime" \
         XDG_CONFIG_HOME="${probe_root}/config" \
         XDG_DATA_HOME="${probe_root}/data" \
         PROBE_ROOT="${probe_root}" \
-        SCREEN_HEIGHT=915 \
         FAKE_INPUT_BIN="${scratch}/fake-input" \
         KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         QT_QPA_PLATFORM=wayland \

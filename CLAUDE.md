@@ -1,32 +1,21 @@
-# Shuffle Keyboard — Claude Code entry point
+# Shuffle Keyboard: Claude Code entry point
 
-`AGENTS.md` is the authoritative startup and working contract for this
-repository and applies unchanged to Claude Code. Read it first. This file adds
-only what a session working on this machine needs.
+`AGENTS.md` has the rules for this repository. Read it first.
 
-## Which checkout
+## Never copy another checkout over this one
 
-The working tree is `Projects/Shuffle/shuffle-keyboard`. The keyboard was
-written in a retired checkout that is off-limits to sessions here, and work has
-arrived from it by hand.
+Bring the changed files, never the folder. A copied folder brings its hidden `.git`
+with it, which replaces this repository's history and its link to GitHub.
 
-**Bring changed files, never the folder.** Copying the old folder over this one
-brings its hidden `.git` with it, which replaces this repository's history,
-remote and every commit in one move. It has happened once: the checkout
-reverted to a shallow clone with one commit and no link to GitHub, and only the
-pushed copy made it recoverable. If it happens again, do not re-commit the tree
-on top. Re-add the `origin` remote, `git fetch --unshallow origin`,
-`git reset --soft origin/shuffle-1.0`, then `git add -A` and read the real
-difference before committing any of it.
+If that has happened, don't commit on top of it. Run:
 
-## Suite position
+```sh
+git remote add origin https://github.com/Good-Input-Co/shuffle-keyboard.git
+git fetch --unshallow origin
+git reset --soft origin/shuffle-1.0
+git add -A
+git diff --cached
+```
 
-`kadunce`, `tettegouche`, `temperance`, `gooseberry` and this repository are
-the public components; `shuffle` downstream assembles the desktop. This
-repository is public, as it must be: it carries KDE's licence, and whoever
-receives a build is entitled to its source.
-
-`bottomsurfacecoordinator` is where this repository meets `shuffle`: it asks
-the Bottom Surface for the bottom of the screen where one is installed, and
-falls back to Plasma's bottom panel where none is
-(`docs/KEYBOARD-CONTRACT.md` § The bottom of the screen).
+If Git says the repository is already complete, use `git fetch origin` instead of
+the second command. Read the whole difference before you commit any of it.

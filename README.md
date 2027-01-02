@@ -1,223 +1,226 @@
 <p align="center">
-  <img src="assets/readme/hero-screen.jpg" alt="The Shuffle Keyboard typing into the Output Browser start page on a tablet" width="100%">
+  <img src="assets/readme/banner.webp" alt="Shuffle Keyboard. Black keycaps on glass, floating over an aurora." width="100%">
 </p>
 
-<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/name-dark.png"><img src="assets/readme/name-light.png" alt="Shuffle Keyboard" width="526"></picture></h1>
+Shuffle Keyboard is an on-screen keyboard for KDE Plasma, with large keys and a
+trackpad built in. Dock it at the bottom of the screen, or lift it off and let it float
+over your windows. Flick a key down for its number or symbol, and slide along the space
+bar to move the text cursor.
 
-A touch keyboard and precision pointer for KDE Plasma 6 on Wayland. It runs on
-any Plasma 6 desktop.
+It's a fork of KDE's [Plasma
+Keyboard](https://invent.kde.org/plasma/plasma-keyboard), with a new layout and new
+gestures. It installs beside the original and doesn't replace it. KDE doesn't make or
+endorse this one.
 
 <p>
   <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-install-dark.png"><img src="assets/readme/pill-install-light.png" alt="Install" width="88"></picture></a>
-  <a href="#controls"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
+  <a href="docs/INPUT.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
   <a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-docs-dark.png"><img src="assets/readme/pill-docs-light.png" alt="Docs" width="80"></picture></a>
   <a href="https://shuffleplasma.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-shuffle-dark.png"><img src="assets/readme/pill-shuffle-light.png" alt="Shuffle for Plasma" width="189"></picture></a>
 </p>
 
-For KDE Plasma 6.7 or newer on Wayland, tested on Plasma 6.8.3. Free and open source.
+Free and open source, for KDE Plasma 6.7 or newer on Wayland. Designed for touchscreens
+of 10 to 13 inches. It also works with a mouse.
 
-## What you get
+## Docked
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><b>Big keys</b><br>Four large rows centred on a card at the bottom of the screen.</td>
-    <td width="50%" valign="top"><b>Flick keys</b><br>Flick a key for its digit or punctuation mark.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><b>Caret trackpad</b><br>Slide along the space bar to move the text cursor.</td>
-    <td width="50%" valign="top"><b>Pointer trackpad</b><br>A latch turns the whole keyboard into a trackpad for the pointer.</td>
-  </tr>
-</table>
+Tap a text field and the keys rise from the bottom of the screen. Type fast with two
+thumbs, and the letters stay in order. In most apps, sentences start with a capital.
 
-## Controls
+<img src="assets/readme/features/docked.webp" alt="The keys docked at the bottom of the screen, under a chat where a message is being typed." width="100%">
 
-<table>
-  <tr><th>Task</th><th>Touch</th><th>Keyboard</th></tr>
-  <tr><td><b>Shuffle Keyboard</b></td><td>Tap a text field</td><td>—</td></tr>
-  <tr><td><b>Precision surface</b></td><td>Tap the trackpad mark at the space bar's right end</td><td>—</td></tr>
-</table>
+| To | Touch |
+| --- | --- |
+| Open the keys | Tap a text field, or **Keyboard** in the system tray |
+| Close them | Tap **Hide**, the key with a small keyboard on it, at the bottom right |
+| Type an accent | Hold the letter, slide to the accent, and lift |
+| Use a shortcut, such as copy | Tap `Ctrl`, then `C` |
+| Lock capitals | Tap `Shift` twice |
 
-The Keyboard entry in the system tray (or, on Shuffle, in Control Center)
-brings the keys up at any time. Tap Hide, at the bottom right, to put them away.
-Every input is in [`docs/INPUT.md`](docs/INPUT.md).
+## Floating
 
-- What it is: [`docs/KEYBOARD-CONTRACT.md`](docs/KEYBOARD-CONTRACT.md)
-- Why it is built this way: [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md)
-- The by-hand pass on a touch device:
-  [`docs/PHYSICAL_ACCEPTANCE.md`](docs/PHYSICAL_ACCEPTANCE.md)
+Drag the keys up by the strip above them, and they float over your windows, which keep
+their size.
 
-## Built on KDE's Plasma Keyboard
+<img src="assets/readme/features/floating.webp" alt="The full keyboard floating over a chat, with a photo of a red boat behind it." width="100%">
 
-It is a fork of KDE's Plasma Keyboard 6.7.5. It keeps Plasma Keyboard's input
-delivery, Qt Virtual Keyboard and KWin's input-method path, and adds no input
-engine of its own. It carries KDE's licence. The project's own names and marks
-are covered separately, in [`docs/TRADEMARKS.md`](docs/TRADEMARKS.md).
+Make the keys small enough, or double-tap the strip, and they change to a phone's layout.
+
+<img src="assets/readme/features/phone.webp" alt="Smaller floating keys in a phone's layout, in an empty part of the same chat." width="100%">
+
+| To | Touch or mouse |
+| --- | --- |
+| Lift the keys off the edge | Drag them up by the strip |
+| Move them | Drag the strip |
+| Make them larger or smaller | Drag a corner |
+| Change to a phone's layout, or back | Double-tap or double-click the strip |
+| Dock them again | Drop them at the bottom edge of the screen |
+
+Each display remembers where you put them.
+
+## Flick for symbols
+
+Flick a key down to type the small gray character above its letter. `Q` to `P` have the
+numbers, and the rows below have the symbols you use most. Flick `123` down for `Esc`, or
+tap it for more symbols and emoji.
+
+<img src="assets/readme/features/flick.webp" alt="The T key pressed, showing a large 5 in place of the letter." width="100%">
+
+## Move the text cursor and delete
+
+<img src="assets/readme/features/delete.webp" alt="A finger dragged left from Delete. The key says 14, and the last 14 characters of the message are marked." width="100%">
+
+| To | Touch |
+| --- | --- |
+| Move the text cursor | Slide along the space bar |
+| Select text | Tap `Shift`, then slide along the space bar |
+| Delete exactly what you want | Drag left from Delete. It counts and marks what goes. Lift to delete it, or slide back |
+| Delete a word | Flick left from Delete |
+
+## Trackpad
+
+Tap the mark at the right end of the space bar, and all the keys become a trackpad for
+the pointer.
+
+<img src="assets/readme/features/trackpad.webp" alt="The keys dimmed, with the trackpad mark lit at the right end of the space bar." width="100%">
+
+| To | Touch |
+| --- | --- |
+| Move the pointer | Slide one finger |
+| Click | Tap |
+| Drag | Hold still, then move |
+| Scroll | Slide two fingers |
+| Right-click | Tap with two fingers |
+| Go back to typing | Tap the mark again |
+
+[docs/INPUT.md](docs/INPUT.md) has every tap, flick and drag.
+
+The pictures show the Shuffle desktop. There, [Kadunce](https://github.com/Good-Input-Co/kadunce)
+draws the glass behind the keys, and the window you're typing in makes room for docked
+keys. Without Kadunce, the keys sit on a plain dark card.
+
+## With a mouse
+
+On a computer without a touchscreen, click **Keyboard** in the system tray. The keys
+float, and stay until you put them away. They have no trackpad there, and never open by
+themselves.
+
+## What it doesn't do
+
+- **Every language:** the keys come in English, German, French, Spanish, Portuguese, Italian,
+  Dutch and Polish. In any other language they're American QWERTY, and there is no way to
+  write Japanese, Chinese or Korean.
+- **Typing help:** there is no autocorrect, word suggestions, swipe typing or dictation.
+- **Sound or vibration** when you tap a key.
+
+## Before you install
+
+- **You install it again after each Plasma update,** then sign out and back in.
+- **The sign-in screen keeps Plasma's own on-screen keyboard.**
+- **We test on Arch Linux and CachyOS.**
 
 ## Install
 
-**Quick start** for Arch Linux or CachyOS with Plasma 6 on Wayland, in Konsole:
+These steps are for Arch Linux and CachyOS. The keyboard is built on your computer from
+the code on this page, and goes in your home folder. Type the commands into Konsole,
+Plasma's terminal.
 
-```bash
-sudo pacman -Syu
-git clone https://github.com/Good-Input-Co/shuffle-keyboard.git
-cd shuffle-keyboard && ./install-keyboard.sh
-```
-
-Then choose Shuffle Keyboard in System Settings → Keyboard → Virtual Keyboard, and sign out and back in. Every step, explained, is below.
-
-<details>
-<summary>Step by step</summary>
-
-These steps are for Arch Linux or CachyOS running KDE Plasma 6.7 or newer in a
-Wayland session, the default on both. The Keyboard is built on your computer
-from this page's code, so you type a few commands into **Konsole**, Plasma's
-terminal. Open it from the application launcher. It installs in your own home
-folder, needs no password, and sits beside Plasma's own keyboard without
-replacing it.
-
-### 1. What you need
-
-Check your Plasma version. It must say 6.7 or higher:
-
-```bash
-plasmashell --version
-```
-
-Bring the computer up to date. If you just did this for another part of the
-suite, skip it:
-
-```bash
-sudo pacman -Syu
-```
-
-Restart the computer only if that update installed a new `kwin`,
-`plasma-workspace` or kernel (`linux`, or `linux-cachyos` on CachyOS): the Keyboard is built against what is
-installed, so that has to be what is running.
-
-Then install what the build needs. Type your password when asked, and answer
-`Y`:
-
-```bash
-sudo pacman -S --needed base-devel git cmake ninja pkgconf extra-cmake-modules qt6-base qt6-declarative qt6-virtualkeyboard qt6-wayland kcoreaddons ki18n kcmutils kconfig kcrash libplasma layer-shell-qt libxkbcommon wayland wayland-protocols plasma-wayland-protocols
-```
-
-If pacman says a package **is up to date -- skipping**, or **there is nothing
-to do**, that is normal: it is already installed.
-
-### 2. Download
-
-This puts the code in a folder called `shuffle-keyboard` in your home folder.
-Use `git` rather than GitHub's Download ZIP, so a later update is one command:
-
-```bash
-cd ~
-git clone https://github.com/Good-Input-Co/shuffle-keyboard.git
-cd shuffle-keyboard
-```
-
-### 3. Install
-
-```bash
-./install-keyboard.sh
-```
-
-It counts six steps, `[1/6]` to `[6/6]`. At step
-6 it says **no copy under /usr/local; nothing to bring level**; that step is
-for Shuffle's sign-in screen and has nothing to do on a plain Plasma desktop.
-It ends by saying the Keyboard on disk is now this build.
-
-### 4. Turn it on
-
-1. Open **System Settings → Keyboard → Virtual Keyboard**.
-2. Select **Shuffle Keyboard** and choose **Apply**.
-3. Sign out and back in, so KWin starts it.
-
-The sign-in screen keeps Plasma's own on-screen keyboard.
-
-### 5. Check it worked
-
-- On a touchscreen, tap a text field. Four rows of large keys come up at the
-  bottom of the screen. Tap **Hide**, at the bottom right, to put them away.
-- With a mouse, the **Keyboard** entry in the system tray brings the keys up.
-- Tap the trackpad mark at the space bar's right end: the keys turn into a
-  trackpad for the pointer.
-
-### 6. Update
-
-After every Plasma update, and to get a newer Keyboard:
-
-```bash
-cd ~/shuffle-keyboard
-git pull
-./install-keyboard.sh
-```
-
-Then sign out and back in. Until you do, you keep typing on the copy KWin
-started.
-
-### 7. Uninstall
-
-1. Open **System Settings → Keyboard → Virtual Keyboard**, select **None**,
-   or Plasma's own keyboard, and choose **Apply**. The uninstaller refuses
-   while the Shuffle Keyboard is still chosen, so a touch-only computer is
-   never left with no keys at the next sign-in.
-2. In Konsole:
+1. Check your Plasma version. It must say 6.7 or higher.
 
    ```bash
-   cd ~/shuffle-keyboard
-   ./uninstall-keyboard.sh
+   plasmashell --version
    ```
 
-3. Sign out and back in.
+2. Update your computer, install what the build needs, and download the keyboard. Type
+   your password when asked, and answer `Y`.
 
-To delete the download too, run `rm -rf ~/shuffle-keyboard`.
+   ```bash
+   sudo pacman -Syu --needed base-devel git cmake ninja pkgconf extra-cmake-modules qt6-base qt6-declarative qt6-virtualkeyboard qt6-wayland kcoreaddons ki18n kcmutils kconfig kcrash libplasma layer-shell-qt libxkbcommon wayland wayland-protocols plasma-wayland-protocols
+   cd ~ && git clone https://github.com/Good-Input-Co/shuffle-keyboard.git
+   ```
+
+   If that updated Plasma or the kernel, restart the computer now.
+
+3. Install it. This needs no password. It ends by saying that the Shuffle Keyboard on
+   disk is now this build.
+
+   ```bash
+   cd ~/shuffle-keyboard && ./install-keyboard.sh
+   ```
+
+4. Open **System Settings → Keyboard → Virtual Keyboard**, choose **Shuffle Keyboard**
+   and **Apply**. Then sign out and back in.
+
+<details>
+<summary>Update or remove it</summary>
+
+To get a newer keyboard, and after each Plasma update, run this, then sign out and back
+in:
+
+```bash
+cd ~/shuffle-keyboard && git pull && ./install-keyboard.sh
+```
+
+To remove it, first choose **None** or Plasma's own keyboard in **System Settings →
+Keyboard → Virtual Keyboard**, and **Apply**. Then run this, and sign out and back in:
+
+```bash
+cd ~/shuffle-keyboard && ./uninstall-keyboard.sh
+```
+
+Your settings stay in `~/.config/shufflekeyboardrc`.
 
 </details>
 
 ## For developers
 
-On an Arch-family Plasma 6 development system, with Qt 6.10, KDE Frameworks
-6.26 and Plasma 6.7 or later, Qt Virtual Keyboard, Qt Wayland and LayerShellQt
-(`.github/workflows/arch.yml` lists the Arch packages):
+<details>
+<summary>Working in this repository</summary>
+
+Start with [AGENTS.md](AGENTS.md), the rules for working here.
+[docs/README.md](docs/README.md) lists every other page and every test script. The
+main branch is `shuffle-1.0`.
+
+You need Qt 6.10, KDE Frameworks 6.26 and Plasma 6.7 or later. The packages are the
+ones under Install. `tests/verify.sh` also needs `clang` and `dbus`.
 
 ```sh
 cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build
+tests/verify.sh
 ```
 
-The executable is `build/bin/shuffle-keyboard`. `tests/verify.sh` formats, checks
-licence headers, builds and runs the tests.
+- The program is `build/bin/shuffle-keyboard`.
+- `tests/verify.sh` checks formatting and license headers, then builds and runs the
+  tests. Run it before you propose a change.
+- KWin must start the program as its virtual keyboard. Started as a normal
+  application it exits, unless `SHUFFLE_PREVIEW_MODE=1` is set for an isolated
+  test.
+- Don't replace the keyboard you're using while you develop. Install into a
+  separate folder first: `cmake --install build --prefix "$PWD/stage"`.
+- Have a touchscreen? [docs/PHYSICAL_ACCEPTANCE.md](docs/PHYSICAL_ACCEPTANCE.md) is
+  the checklist for testing a build on one.
 
-Do not replace the active desktop keyboard while developing. Install into a
-staging prefix first:
+The fork installs under these names, so that it and Plasma's own keyboard never
+load each other's parts:
 
-```sh
-cmake --install build --prefix "$PWD/stage"
-```
+| Part | Name |
+| --- | --- |
+| Program | `shuffle-keyboard` |
+| QML modules | `org.shuffle.keyboard`, `org.shuffle.keyboard.lib` and `QtQuick.VirtualKeyboard.Styles.Shuffle` |
+| Settings page | `kcm_shufflekeyboard` |
+| Layouts | `share/shuffle-keyboard` |
+| Settings | `shufflekeyboardrc`, copied from `plasmakeyboardrc` the first time it runs |
 
-`./install-keyboard.sh` builds the Keyboard and replaces the copy in your own
-prefix. Where the sign-in screen has its own copy under `/usr/local`, put
-there by the Shuffle desktop, it updates that too. KWin must start the binary
-as its virtual keyboard. Started as a normal application it exits, unless
-`SHUFFLE_PREVIEW_MODE=1` is set for an isolated test. The by-hand pass is
-[`docs/PHYSICAL_ACCEPTANCE.md`](docs/PHYSICAL_ACCEPTANCE.md).
-`./uninstall-keyboard.sh` removes exactly what `./install-keyboard.sh` put in
-your prefix.
+The one shared name is `plasma-keyboard`, the program that the sign-in screen
+starts. Shuffle's package and its sign-in installer point that name at this build.
 
-The fork installs under its own names, so it can sit beside Plasma's own
-keyboard and neither loads the other's pieces: the QML modules
-`org.shuffle.keyboard` and `QtQuick.VirtualKeyboard.Styles.Shuffle`, the
-settings page `kcm_shufflekeyboard`, layouts under `share/shuffle-keyboard` and
-settings in `shufflekeyboardrc`, which it fills from `plasmakeyboardrc` the
-first time it runs. The one name it shares is the `plasma-keyboard` program the
-sign-in screen starts, which Shuffle's packaging and its sign-in installer
-point at this build.
+</details>
 
 ## Part of Shuffle
 
-Shuffle Keyboard works on its own. The Shuffle desktop bundles it and adds a dock that steps aside for it.
-[Shuffle for Plasma](https://shuffleplasma.com) is a touch-first desktop with
-the parts already set up to work together.
+Shuffle Keyboard works on its own. In [Shuffle for Plasma](https://shuffleplasma.com), a
+desktop for any PC, especially tablets, it is already set up with these:
 
 <p align="center">
 <a href="https://github.com/Good-Input-Co/kadunce"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-kadunce-dark.png"><img src="assets/readme/dock-kadunce-light.png" alt="Kadunce" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/tettegouche"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-tettegouche-dark.png"><img src="assets/readme/dock-tettegouche-light.png" alt="Tettegouche" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/temperance"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-temperance-dark.png"><img src="assets/readme/dock-temperance-light.png" alt="Temperance" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/gooseberry"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-gooseberry-dark.png"><img src="assets/readme/dock-gooseberry-light.png" alt="Gooseberry" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/split-rock"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-split-rock-dark.png"><img src="assets/readme/dock-split-rock-light.png" alt="Split Rock" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/shuffle-keyboard"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-shuffle-keyboard-dark.png"><img src="assets/readme/dock-shuffle-keyboard-light.png" alt="Shuffle Keyboard" width="112"></picture></a> <a href="https://github.com/Good-Input-Co/output-browser"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dock-output-dark.png"><img src="assets/readme/dock-output-light.png" alt="Output Browser" width="112"></picture></a>
@@ -225,6 +228,23 @@ the parts already set up to work together.
 
 ## Help and bugs
 
-Report a bug in this repository's [Issues](../../issues).
+Report a bug in this repository's [Issues](../../issues). Say what you did, what
+happened, and your Plasma version (`plasmashell --version`).
+
+## License
+
+Shuffle Keyboard is a fork of Plasma Keyboard 6.7.5, by KDE's contributors, and
+keeps its licenses. Each file's header names its license, most often version 2 or 3
+of the GNU GPL. The pictures of the keyboard on this page have that license too. The
+texts are in [LICENSES](LICENSES).
+
+The project names and marks are not covered by those licenses. See
+[docs/TRADEMARKS.md](docs/TRADEMARKS.md). KDE, Plasma and Plasma Keyboard are names
+of the KDE community, which doesn't make or endorse Shuffle Keyboard.
+
+## Photo credits
+
+The chat in the pictures is made up. The boat photo is by
+[Rod M](https://unsplash.com/photos/lRO3FVWoG8s) on Unsplash.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/good-input-white.png"><img src="assets/readme/good-input-ink.png" alt="Good Input" width="140"></picture><br><i>Good software starts with good input.</i></p>

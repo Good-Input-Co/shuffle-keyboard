@@ -73,7 +73,6 @@ run_mode() {
         XDG_CONFIG_HOME="${probe_root}/config" \
         XDG_DATA_HOME="${probe_root}/data" \
         PROBE_ROOT="${probe_root}" \
-        SCREEN_HEIGHT=915 \
         FAKE_INPUT_BIN="${scratch}/fake-input" \
         KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         QT_QPA_PLATFORM=wayland \

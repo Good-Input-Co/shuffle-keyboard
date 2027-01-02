@@ -7,3 +7,10 @@ path = "**.json"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "KDE contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The README's pictures of the keyboard. The names and marks beside them, such as
+# name-*.png and good-input-*.png, are covered by docs/TRADEMARKS.md instead.
+[[annotations]]
+path = ["assets/readme/hero-*.jpg", "assets/readme/features/**"]
+SPDX-FileCopyrightText = "2026 Jared Carlson"
+SPDX-License-Identifier = "GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL"

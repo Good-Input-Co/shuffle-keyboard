@@ -12,6 +12,7 @@ import QtQuick.VirtualKeyboard.Settings
 
 import org.shuffle.keyboard
 import "KeyLanguages.js" as KeyLanguages
+import "Standing.js" as Standing
 
 InputPanelWindow {
     id: root
@@ -23,6 +24,7 @@ InputPanelWindow {
     // input region either way. As wide as the display it stands on
     // (InputPanelWindow::standingWidth). Floating keys are drawn on a surface
     // of their own, and this is only what that surface hangs from.
+    standingDisplay: seat.displaySaid ? seat.display : ""
     width: root.floating ? 2 : root.standingWidth
     height: root.floating ? 2 : sizing.panelHeight + Math.ceil(sizing.rowHeight)
     color: "transparent"
@@ -51,23 +53,24 @@ InputPanelWindow {
     readonly property bool capped: onGlass || !floating
     // On a plain card there is nothing to see through black glass.
     readonly property string capStyle: onGlass || PlasmaKeyboardSettings.keycaps === "clear" ? PlasmaKeyboardSettings.keycaps : "solid"
-    // The keyboard is a card: Kadunce's gutter at either side and nowhere
-    // else, rounded as a card is where it stands free, flush with the screen's
-    // bottom edge and lying over the window above it. Its top strip is kept
-    // clear for predictions, which come after 1.0; the Hide key, not a
-    // handle, puts the keys away.
+    // The keyboard is a card: Kadunce's gutter at either side, or more on a
+    // screen bigger than a tablet's, rounded as a card is where it stands
+    // free, flush with the screen's bottom edge and lying over the window above
+    // it. Its top strip is kept clear for predictions, which come after 1.0;
+    // the Hide key, not a handle, puts the keys away.
     readonly property real sideGutter: sizing.sideGutter
     readonly property real cardRadius: capped ? rowHeight * look.capRadius + keyGap * 0.9 : look.cardRadius
     readonly property real topStrip: floating ? floatCard.strip : sizing.topStrip
 
-    // The card's height and its keys' size: 44% of the screen, or more where
-    // that would leave keys under 16 mm (KeySizing.qml).
+    // The card's height and its keys' size: 44% of the screen, more where that
+    // would leave keys under 16 mm, and never more than on a 13-inch tablet
+    // (KeySizing.qml).
     readonly property KeySizing sizing: KeySizing {
         screenWidth: root.standingWidth
-        // The window's display, by name: a bare Screen here would be this
-        // object's own, which is no window's and so always the first display.
-        screenHeight: root.Screen.height
-        pixelDensity: root.Screen.pixelDensity
+        // The same display's: Qt's word for it comes a frame or more after
+        // the keys are on another.
+        screenHeight: seat.size.height
+        pixelDensity: seat.pixelDensity
     }
     readonly property real keyGap: floating ? floatCard.gap : sizing.keyGap
     readonly property real outerGap: floating ? floatCard.edge : sizing.outerGap
@@ -98,11 +101,19 @@ InputPanelWindow {
     // it, and the dock stays. They are carried by the strip above them,
     // resized by its corners, docked by letting them go at the bottom edge and
     // lifted off it by the same strip.
-    // Without a touchscreen the keys are for a mouse, so they float until the
-    // person docks them.
-    readonly property bool floating: PlasmaKeyboardSettings.floatingKeys
-                                     || (floater.floatsFirst && !PlasmaKeyboardSettings.standingChosen)
-    readonly property real firstKey: place.keyForMm(floater.touchless ? look.mouseKeyMm : look.fullKeyMm)
+    // On a display that can be touched they are docked, and on one that cannot,
+    // where they are for a mouse, they float, until the person chooses there.
+    // Asked where it is needed and not kept, or between two displays the keys
+    // would go by one's name and the other's touch, and stand wrong a moment.
+    function onTouch(): bool {
+        return seat.touchDisplays.includes(seat.display);
+    }
+    readonly property bool floating: Standing.floats(seat.display, {
+        greeter: seat.greeter, touch: root.onTouch(), anyTouch: seat.hasTouchscreen,
+        kept: PlasmaKeyboardSettings.floatingOn,
+        oldFloats: PlasmaKeyboardSettings.floatingKeys, oldChosen: PlasmaKeyboardSettings.standingChosen
+    })
+    readonly property real firstKey: place.keyForMm(root.onTouch() ? look.fullKeyMm : look.mouseKeyMm)
     // Outside the panel, so none of it: an empty mask would be all of it.
     readonly property rect noRegion: Qt.rect(-9, -9, 1, 1)
     readonly property FloatingLook look: FloatingLook {}
@@ -146,13 +157,15 @@ InputPanelWindow {
 
     KeysSeat {
         id: seat
-        // Asked for as the strip is taken hold of, so docked keys have it by
-        // the time they are off the edge.
-        wanted: root.floating || root.held !== null
+        // At the sign-in screen only once they are lifted.
+        wanted: !seat.greeter || root.floating || root.held !== null
         fallbackOutput: root.Screen.name
         // Once what is worked out from the seat has heard of it too: the place
         // on the new display cannot be found with the old one's size.
-        onSeatChanged: Qt.callLater(root.followDisplay)
+        onSeatChanged: {
+            Qt.callLater(root.followDisplay);
+            Qt.callLater(root.advanceArrival);
+        }
         onTypingLine: line => {
             const first = root.typingLine === null;
             root.typingLine = line;
@@ -191,7 +204,13 @@ InputPanelWindow {
     }
     // Another display, or one of another size: their place on it. A dock that
     // came or went moves the seat alone, and not the keys.
+    // The display they were on until this turn.
+    property string standsOn
     function followDisplay() {
+        // Moved while they are up, they go with one field and come up for the
+        // next. The dock there steps aside once for both, never in and out.
+        if (root.visible && !root.floating && root.standsOn !== seat.display) BottomSurfaceCoordinator.holdRegionThroughHandover(700);
+        root.standsOn = seat.display;
         if (root.floating && root.displayNow() !== root.homeDisplay && !floater.carrying) root.goHome();
     }
     // Where the person left them on this display, or low in its middle.
@@ -379,14 +398,29 @@ InputPanelWindow {
         root.rememberPlace();
     }
     function setFloating(on) {
-        PlasmaKeyboardSettings.floatingKeys = on;
-        PlasmaKeyboardSettings.standingChosen = true;
+        PlasmaKeyboardSettings.floatingOn = Standing.keep(PlasmaKeyboardSettings.floatingOn, seat.display, on);
         PlasmaKeyboardSettings.save();
     }
     onFloatingChanged: {
         thing.trace("keys " + (floating ? "float" : "dock"));
-        // Changed from settings with the keys up.
-        if (floating && !root.held) {
+        if (root.visible && !root.held && (root.arriving || seat.display !== root.standsOn)) {
+            // On another display, or on their way up to one: they come up
+            // there as they stand there. Out of sight at once, further than any
+            // keys are high: how high these are there is not worked out yet.
+            carryMotion.stop();
+            elsewhere.interval = root.arriving ? 0 : 200;
+            root.arriving = false;
+            root.carry = 1e5;
+            if (handover.running || root.leaving) {
+                // Their field had let go already.
+                handover.stop();
+                root.leaving = false;
+                Qt.callLater(() => Qt.inputMethod.visible ? elsewhere.restart() : root.finishLeaving());
+            } else {
+                elsewhere.restart();
+            }
+        } else if (floating && !root.held) {
+            // Changed from settings with the keys up.
             root.goHome();
             root.carry = 0;
         }
@@ -484,8 +518,17 @@ InputPanelWindow {
         BottomSurfaceCoordinator.announceHeading(root.floating ? 0 : height, duration);
     }
 
+    // The field on the display before lets go a moment after the keys have
+    // changed displays, and takes them away. They come up once, for the next
+    // field, or after this if none lets go. Keys not up yet had no field there
+    // and wait for nothing.
+    Timer {
+        id: elsewhere
+        onTriggered: if (root.visible && !root.held) root.beginArrival()
+    }
     function beginArrival() {
         thing.trace("arrival from below the edge");
+        elsewhere.stop();
         carryMotion.stop();
         if (root.floating) root.goHome();
         root.carry = root.panelHeight;
@@ -501,6 +544,11 @@ InputPanelWindow {
 
     function advanceArrival() {
         if (!root.arriving || !root.seated || seatSettle.running) {
+            return;
+        }
+        // Floating keys hang from the panel, so they are shown once it is
+        // known where that stands.
+        if (root.floating && !seat.settled && !root.seatWaitOver) {
             return;
         }
         // Keys the compositor has not shown are not on screen: an application
@@ -980,7 +1028,7 @@ InputPanelWindow {
         target: BottomSurfaceCoordinator
         property: "keysDisplay"
         // The dock steps aside only for keys on its own display.
-        value: root.Screen.name
+        value: seat.display
         restoreMode: Binding.RestoreNone
     }
     Binding {

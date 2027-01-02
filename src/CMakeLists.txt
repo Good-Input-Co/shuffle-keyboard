@@ -114,6 +114,7 @@ ecm_target_qml_sources(plasma-keyboard SOURCES
     qml/KeyField.qml
     qml/KeyLanguages.js
     qml/NextLetter.js
+    qml/Standing.js
     qml/KeyCap.qml
     qml/KeyGlyph.qml
     qml/KeysPalette.qml

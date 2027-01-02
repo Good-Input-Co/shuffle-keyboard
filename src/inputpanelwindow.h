@@ -21,6 +21,8 @@ class InputPanelWindow : public QQuickWindow
 
     Q_PROPERTY(QRect interactiveRegion READ interactiveRegion WRITE setInteractiveRegion NOTIFY interactiveRegionChanged)
     Q_PROPERTY(int standingWidth READ standingWidth NOTIFY standingWidthChanged)
+    /// The display the compositor said the window stands on, if it has.
+    Q_PROPERTY(QString standingDisplay READ standingDisplay WRITE setStandingDisplay NOTIFY standingDisplayChanged)
 
 public:
     explicit InputPanelWindow(QWindow *parent = nullptr);
@@ -33,13 +35,16 @@ public:
 
     /// How wide the window is: as wide as the display it stands on, and never
     /// wider. The compositor chooses that display and may change it while the
-    /// keys are up. Qt names the display a window entered first, so a window
+    /// keys are up. Where it has said which one (standingDisplay), that is all
+    /// there is to it. Otherwise Qt names the display a window entered first, so a window
     /// moved from a wide display to a narrower one still reaches onto the wide
     /// one, and goes on being told it stands there. Whenever the displays it
     /// lies on change, the window therefore takes the narrowest display's
     /// width, which fits wherever it has been put, and takes the width of the
     /// display Qt then names once that has settled.
     int standingWidth() const;
+    QString standingDisplay() const;
+    void setStandingDisplay(const QString &name);
 
     Q_INVOKABLE void showSettings();
 
@@ -62,6 +67,7 @@ public:
 Q_SIGNALS:
     void interactiveRegionChanged();
     void standingWidthChanged();
+    void standingDisplayChanged();
 
 protected:
     bool event(QEvent *event) override;
@@ -74,6 +80,7 @@ private:
     void setStandingWidth(int width);
 
     int m_standingWidth = 0;
+    QString m_standingDisplay;
     QTimer m_standingSettle;
     QMetaObject::Connection m_standingScreen;
     QRect m_interactiveRegion;
